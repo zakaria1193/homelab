@@ -14,6 +14,10 @@ from typing import Any, Callable
 
 from .config import REPO_ROOT
 
+# The docker-published ports (*arr, Jellyfin) answer on the LAN address but
+# reset connections on 127.0.0.1 on this host (snap docker), so probe by LAN IP.
+LAN_HOST = os.environ.get("HOMELAB_LAN_HOST", "192.168.1.10")
+
 CACHE_FILE = Path(
     os.environ.get("HOMELAB_TOKENS_CACHE", "~/.local/state/homelab/tokens_cache.json")
 ).expanduser()
@@ -160,7 +164,7 @@ TOKEN_DEFS = [
         "env_path": "services/AI/arrMcpAI/.env",
         "description": "Local Radarr REST API key for arr-mcp integration",
         "kind": "arr",
-        "endpoint": "http://127.0.0.1:7878/api/v3/system/status",
+        "endpoint": f"http://{LAN_HOST}:7878/api/v3/system/status",
     },
     {
         "id": "sonarr",
@@ -170,7 +174,7 @@ TOKEN_DEFS = [
         "env_path": "services/AI/arrMcpAI/.env",
         "description": "Local Sonarr REST API key for arr-mcp integration",
         "kind": "arr",
-        "endpoint": "http://127.0.0.1:8989/api/v3/system/status",
+        "endpoint": f"http://{LAN_HOST}:8989/api/v3/system/status",
     },
     {
         "id": "prowlarr",
@@ -180,7 +184,7 @@ TOKEN_DEFS = [
         "env_path": "services/AI/arrMcpAI/.env",
         "description": "Local Prowlarr REST API key for arr-mcp integration",
         "kind": "arr",
-        "endpoint": "http://127.0.0.1:9696/api/v1/system/status",
+        "endpoint": f"http://{LAN_HOST}:9696/api/v1/system/status",
     },
     {
         "id": "chaptarr",
@@ -190,7 +194,7 @@ TOKEN_DEFS = [
         "env_path": "services/AI/arrMcpAI/.env",
         "description": "Local Chaptarr REST API key (books & audiobooks) for arr-mcp integration",
         "kind": "arr",
-        "endpoint": "http://127.0.0.1:8789/api/v1/system/status",
+        "endpoint": f"http://{LAN_HOST}:8789/api/v1/system/status",
     },
     {
         "id": "jellyfin",
@@ -200,7 +204,7 @@ TOKEN_DEFS = [
         "env_path": "services/media-autopilot/.env",
         "description": "Jellyfin API key for media-autopilot watched sync",
         "kind": "jellyfin",
-        "endpoint": "http://127.0.0.1:8096/System/Info",
+        "endpoint": f"http://{LAN_HOST}:8096/System/Info",
     },
     {
         "id": "karakeep_ai",
@@ -219,8 +223,7 @@ TOKEN_DEFS = [
         "env_path": "services/karakeep/.env",
         "description": "Master key for Karakeep full-text search backend",
         "kind": "meili",
-        "endpoint": "http://127.0.0.1:7700/keys?limit=1",  # /health answers without a key
-    },
+            },
     {
         "id": "aicli",
         "service": "aicli",
@@ -385,6 +388,21 @@ def _ai_endpoint_url(target: dict[str, Any]) -> str:
     return base.rstrip("/") + "/models"
 
 
+def _meili_url(_target: dict[str, Any]) -> str:
+    """Meilisearch publishes no host port; reach it on its compose network IP."""
+    import subprocess
+    try:
+        out = subprocess.run(
+            ["docker", "inspect", "-f",
+             "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+             "karakeep-meilisearch-1"],
+            capture_output=True, text=True, timeout=5,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    return f"http://{out or '127.0.0.1'}:7700/keys?limit=1"  # /health needs no key
+
+
 # -- Success predicate + message builder, per kind --------------------------
 # Each evaluate(body, response, now) returns the result dict's ok/status/badge/message.
 
@@ -498,6 +516,7 @@ KIND_DEFS: dict[str, dict[str, Any]] = {
         "evaluate": _eval_ai_endpoint,
     },
     "meili": {
+        "dynamic_url": _meili_url,
         "headers": _hdr_bearer,
         "timeout": 3,
         "evaluate": _eval_meili,
