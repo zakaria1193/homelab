@@ -322,6 +322,12 @@ newTmuxBtn.addEventListener("click", async () => {
 });
 
 tmuxBarEl.addEventListener("click", (e) => {
+  if (e.target.closest("#pjmBarToggle")) {
+    e.preventDefault();
+    setPjmShown(!pjmShown());
+    loadTmuxBar();
+    return;
+  }
   const tag = e.target.closest("a.session-tag");
   if (!tag) return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -336,7 +342,10 @@ async function loadTmuxBar() {
     const data = await res.json();
     if (!data || !data.sessions) return;
     const activeFullName = currentTmuxSession || currentSessionParam || "";
-    const html = data.sessions.map(s => {
+    const pjmOn = pjmShown();
+    const pjmCount = data.sessions.filter(s => isPjmSession(s.name)).length;
+    const visible = data.sessions.filter(s => pjmOn || !isPjmSession(s.name) || s.name === activeFullName);
+    let html = visible.map(s => {
       const isCurrent = !sessionTerminated && ((activeFullName && s.name === activeFullName) || (s.name === currentTmuxSession));
       const short = s.name.startsWith(data.prefix || "cockpit-") ? s.name.slice((data.prefix || "cockpit-").length) : s.name;
       const dotCls = s.attached ? "dot up" : "dot";
@@ -346,6 +355,7 @@ async function loadTmuxBar() {
       }
       return `<a class="session-tag" href="/terminal?session=${qs(s.name)}" data-session="${esc(s.name)}" title="${esc(titleText)}"><span class="${dotCls}"></span><span class="sname">${esc(short)}</span></a>`;
     }).join("");
+    if (pjmCount) html += `<a class="session-tag" href="#" id="pjmBarToggle">${pjmOn ? "Hide" : "View"} pjm sessions (${pjmCount})</a>`;
     tmuxBarEl.innerHTML = html;
   } catch (_) {}
 }

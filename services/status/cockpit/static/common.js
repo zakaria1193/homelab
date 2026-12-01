@@ -26,3 +26,16 @@ async function postJSON(path, body) {
 function pageConfig() {
   return Object.assign({}, document.body.dataset);
 }
+
+// pjm-related tmux sessions (pjm-<project>-<ticket>, cockpit-pjm-claude) are
+// noise most of the time: every sessions view hides them behind a toggle that
+// is collapsed by default. The choice is shared across views via localStorage.
+function isPjmSession(name) {
+  return /^(cockpit-)?pjm-/.test(String(name || ""));
+}
+function pjmShown() {
+  try { return localStorage.getItem("showPjmSessions") === "1"; } catch (_) { return false; }
+}
+function setPjmShown(on) {
+  try { localStorage.setItem("showPjmSessions", on ? "1" : "0"); } catch (_) {}
+}

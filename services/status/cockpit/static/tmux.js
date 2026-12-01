@@ -37,17 +37,29 @@ async function load() {
     const res = await fetch("/api/tmux", { cache: "no-store" });
     const data = await res.json();
     const listEl = document.getElementById("list");
-    if (!data.sessions || data.sessions.length === 0) {
-      listEl.innerHTML = '<div class="empty">No active tmux sessions right now. Start one below or from any service card.</div>';
-    } else {
-      listEl.innerHTML = data.sessions.map(sessionCard).join("");
+    const all = data.sessions || [];
+    const pjm = all.filter(s => isPjmSession(s.name));
+    const rest = all.filter(s => !isPjmSession(s.name));
+    const show = pjmShown();
+    let html = rest.length
+      ? rest.map(sessionCard).join("")
+      : '<div class="empty">No active tmux sessions right now. Start one below or from any service card.</div>';
+    if (pjm.length) {
+      html += `<div class="acts"><button class="btn secondary small" id="pjmToggle">${show ? "Hide" : "View"} pjm sessions (${pjm.length})</button></div>`;
+      if (show) html += pjm.map(sessionCard).join("");
     }
+    listEl.innerHTML = html;
   } catch (err) {
     document.getElementById("list").innerHTML = '<div class="empty">Failed to load tmux sessions.</div>';
   }
 }
 
 document.getElementById("list").addEventListener("click", async (event) => {
+  if (event.target.closest("#pjmToggle")) {
+    setPjmShown(!pjmShown());
+    await load();
+    return;
+  }
   const killBtn = event.target.closest("button[data-kill]");
   if (killBtn) {
     const name = killBtn.dataset.kill;
