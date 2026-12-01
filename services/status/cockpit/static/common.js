@@ -27,11 +27,11 @@ function pageConfig() {
   return Object.assign({}, document.body.dataset);
 }
 
-// pjm-related tmux sessions (pjm-<project>-<ticket>, cockpit-pjm-claude) are
+// pjm-related tmux sessions (pjm-<project>-<ticket>; not the cockpit-pjm-claude service) are
 // noise most of the time: every sessions view hides them behind a toggle that
 // is collapsed by default. The choice is shared across views via localStorage.
 function isPjmSession(name) {
-  return /^(cockpit-)?pjm-/.test(String(name || ""));
+  return /^pjm-/.test(String(name || ""));
 }
 function pjmShown() {
   try { return localStorage.getItem("showPjmSessions") === "1"; } catch (_) { return false; }

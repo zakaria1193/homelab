@@ -21,7 +21,7 @@ class PjmToggle(unittest.TestCase):
         src = (STATIC / "common.js").read_text()
         code = src + ';console.log(JSON.stringify(["pjm-a-0001-x","cockpit-pjm-claude","cockpit-foo","pjmx"].map(isPjmSession)))'
         out = subprocess.run(["node", "-e", code], capture_output=True, text=True).stdout.strip()
-        self.assertEqual(out, "[true,true,false,false]")
+        self.assertEqual(out, "[true,false,false,false]")
 
 
 if __name__ == "__main__":
