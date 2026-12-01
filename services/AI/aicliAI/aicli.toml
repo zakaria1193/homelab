@@ -50,7 +50,7 @@ reauth_account = "zakaria1193@gmail.com"
 remote_control = false
 
 [agy.tiers]
-low = "gemini-3.8-flash-low"
+low = "gemini-4-carbon-low"   # Gemini 3.8 Flash was removed from agy (2026-12-01); Carbon is its cheap tier
 default = "gemini-4-hydrogen-medium"
 deep = "gemini-4-hydrogen-high"
 
@@ -179,7 +179,7 @@ description = "Direct interactive human terminal sessions"
 frequency = "On-demand by user"
 tool = "claude"
 tier = "default"
-fallback = { tool = "agy", model = "gemini-3.8-flash-medium", group = "Gemini Models" }
+fallback = { tool = "agy", model = "gemini-4-carbon-medium", group = "Gemini Models" }
 
 # Browser-authenticated sessions needing Claude in Chrome (Cloudflare, Resend, external dashboards).
 # No fallback to agy: only Claude Code supports --chrome.
