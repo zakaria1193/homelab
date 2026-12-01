@@ -54,6 +54,13 @@ low = "gemini-4-carbon-low"   # Gemini 3.8 Flash was removed from agy (2026-12-0
 default = "gemini-4-hydrogen-medium"
 deep = "gemini-4-hydrogen-high"
 
+# Backend failure alerts (aicli runtime fallback, aicli PR #20): when one tool/model fails
+# 3 times in 30 min, aicli runs this command with the message as its last argument, at
+# most once an hour per tool/model. No model is involved, so it works while every model
+# fails (2026-12-01: Gemini 3.8 Flash vanished from agy and nothing alerted).
+[alerts]
+command = ["~/my_repos/homelab/tools/slackbot-notify.sh", "--channel", "#homelab-alerts", "--title", "aicli backend failing", "--status", "error"]
+
 # --- Fallback -----------------------------------------------------------------
 # Each workload class can define its own `fallback` step(s) (or disable fallback).
 # Once the primary plan's five-hour or weekly bar reaches `at` percent, `aicli`
