@@ -46,6 +46,8 @@ trust_file = "~/.gemini/antigravity-cli/settings.json"
 skills_dir = "~/.gemini/config/skills"
 # Google account email clicked at Google's account chooser during auto-reauth.
 reauth_account = "zakaria1193@gmail.com"
+# Disable Remote Control for agy even when a caller passes --remote-control.
+remote_control = false
 
 [agy.tiers]
 low = "gemini-3.8-flash-low"
