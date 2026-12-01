@@ -319,7 +319,7 @@ class TestAiRoutesPost(unittest.TestCase):
         with open(toml_path, "rb") as f:
             cfg = tomllib.load(f)
         agy_tiers = cfg.get("agy", {}).get("tiers", {})
-        self.assertEqual(agy_tiers.get("low"), "gemini-3.8-flash-low")
+        self.assertEqual(agy_tiers.get("low"), "gemini-4-carbon-low")
         self.assertEqual(agy_tiers.get("default"), "gemini-4-hydrogen-medium")
         self.assertEqual(agy_tiers.get("deep"), "gemini-4-hydrogen-high")
 
