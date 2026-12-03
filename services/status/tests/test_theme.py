@@ -27,7 +27,7 @@ MOVED_PAGES = {
     "antigravity_rc": ("antigravity_rc.html", "antigravity_rc.css", "antigravity_rc.js"),
     "main": ("main.html", "main.css", "main.js"),
     "tokens": ("tokens.html", "tokens.css", "tokens.js"),
-    "ai_routes": ("ai_routes.html", "ai_routes.css", "ai_routes.js"),
+    "ai_routes": ("ai_routes.html", "ai_routes.css", ("ai_routes_state.js", "ai_routes.js", "ai_routes_board.js", "ai_routes_reauth.js")),
     "media": ("media.html", "media.css", "media.js"),
 }
 
@@ -37,11 +37,17 @@ def _read_static(name):
     return path.read_text() if path.exists() else ""
 
 
+def _js_files(js):
+    if not js:
+        return []
+    return list(js) if isinstance(js, (list, tuple)) else [js]
+
+
 PAGES = {}
 for _name, (_shell, _css, _js) in MOVED_PAGES.items():
     _parts = [(TEMPLATES_DIR / _shell).read_text(), THEME_CSS, _read_static(_css)]
-    if _js:
-        _parts.append(_read_static(_js))
+    for _j in _js_files(_js):
+        _parts.append(_read_static(_j))
     PAGES[_name] = "\n".join(_parts)
 
 # Every static/*.css file except the shared theme itself: a page CSS file
@@ -86,7 +92,7 @@ class TestCockpitTheme(unittest.TestCase):
         # "No static file contains a __X__ placeholder" - every __X__ token
         # only ever lives in the templates/*.html shell.
         for path in [*PAGE_CSS_FILES, STATIC_DIR / "theme.css", STATIC_DIR / "common.js",
-                     *(STATIC_DIR / js for _, _, js in MOVED_PAGES.values() if js)]:
+                     *(STATIC_DIR / j for _, _, js in MOVED_PAGES.values() for j in _js_files(js))]:
             with self.subTest(file=path.name):
                 self.assertNotRegex(path.read_text(), r"__[A-Z_]+__")
 

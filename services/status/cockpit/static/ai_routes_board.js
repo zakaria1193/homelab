@@ -21,30 +21,6 @@ function boardTools() {
   return tools.length ? tools : ['claude', 'agy'];
 }
 
-function splitClient(id) {
-  const at = id.indexOf('@');
-  const base = at === -1 ? id : id.slice(0, at);
-  const scope = at === -1 ? '' : id.slice(at + 1);
-  const colon = base.indexOf(':');
-  const project = colon === -1 ? base : base.slice(0, colon);
-  const label = colon === -1 ? base : base.slice(colon + 1);
-  return { base, scope, project, label };
-}
-
-// The class a client runs as: its own `class`, else the one its @scope names.
-function clientClass(id, c) {
-  return (c && c.class) || splitClient(id).scope || '';
-}
-
-function modelTool(model, hint) {
-  const avail = state.available_models || {};
-  if (hint && (avail[hint] || []).includes(model)) return hint;
-  for (const [tool, list] of Object.entries(avail)) {
-    if ((list || []).includes(model)) return tool;
-  }
-  return hint || (String(model).startsWith('gemini-') ? 'agy' : 'claude');
-}
-
 // Where a client's override points: a pinned model, else a tool/tier.
 function clientTarget(id, c) {
   if (c.model) return 'm:' + modelTool(c.model, c.tool) + ':' + c.model;
@@ -197,85 +173,38 @@ function clientsColumnHtml() {
   return html;
 }
 
-function getClassFallbackSteps(c) {
-  if (!c || !c.fallback) return [];
-  if (Array.isArray(c.fallback)) return c.fallback;
-  if (typeof c.fallback === 'object' && c.fallback.tool) return [c.fallback];
-  return [];
-}
-
 function boardSetClassTool(name, tool) {
-  const c = state.classes[name];
-  if (!c) return;
-  c.tool = tool;
+  if (!setClassTool(name, tool)) return;
   boardChanged();
 }
 
 function boardSetClassTier(name, tier) {
-  const c = state.classes[name];
-  if (!c) return;
-  c.tier = tier;
+  if (!setClassTier(name, tier)) return;
   boardChanged();
 }
 
 function boardSetClassPriority(name, v) {
-  const c = state.classes[name];
-  if (!c) return;
-  if (v === 'critical') c.priority = 'critical';
-  else delete c.priority;
+  if (!setClassPriority(name, v)) return;
   boardChanged();
 }
 
 function boardAddClassFallback(name) {
-  const c = state.classes[name];
-  if (!c) return;
-  const steps = [...getClassFallbackSteps(c)];
-  const defaultTool = (c.tool === 'claude') ? 'agy' : 'claude';
-  const defaultModel = defaultTool === 'agy' ? 'gemini-4-argon-medium' : 'claude-sonnet-5';
-  steps.push({
-    tool: defaultTool,
-    model: defaultModel,
-    effort: 'medium',
-    group: defaultTool === 'agy' ? inferAgyGroup(defaultModel) : null
-  });
-  c.fallback = steps;
+  if (!addClassFallbackStep(name)) return;
   boardChanged();
 }
 
 function boardRemoveClassFallbackStep(name, index) {
-  const c = state.classes[name];
-  if (!c) return;
-  const steps = [...getClassFallbackSteps(c)];
-  steps.splice(index, 1);
-  c.fallback = steps.length ? steps : null;
+  if (!removeClassFallbackStep(name, index)) return;
   boardChanged();
 }
 
 function boardUpdateClassFallbackStep(name, index, tool, model) {
-  const c = state.classes[name];
-  if (!c) return;
-  const steps = [...getClassFallbackSteps(c)];
-  if (!steps[index]) return;
-  const cur = steps[index];
-  const finalTool = tool || cur.tool || 'agy';
-  const finalModel = model || (tool ? (finalTool === 'agy' ? 'gemini-4-argon-medium' : 'claude-sonnet-5') : (cur.model || ''));
-  steps[index] = {
-    ...cur,
-    tool: finalTool,
-    model: finalModel,
-    group: finalTool === 'agy' ? inferAgyGroup(finalModel) : null
-  };
-  c.fallback = steps;
+  if (!setClassFallbackStep(name, index, tool, model)) return;
   boardChanged();
 }
 
 function boardUpdateClassFallbackEffort(name, index, effort) {
-  const c = state.classes[name];
-  if (!c) return;
-  const steps = [...getClassFallbackSteps(c)];
-  if (!steps[index]) return;
-  steps[index].effort = effort || 'medium';
-  c.fallback = steps;
+  if (!setClassFallbackEffort(name, index, effort)) return;
   boardChanged();
 }
 
@@ -474,28 +403,13 @@ function boardChanged() {
 function boardConnect(src, dstId) {
   const dst = parseNode(dstId);
   const s = parseNode(src.node);
-  if (s.kind === 'c') {
-    const id = s.name;
-    const c = state.clients[id] || {};
-    if (dst.kind === 'k') {
-      const p = splitClient(id);
-      if (p.scope) {
-        // A class-scoped id names its class: rewiring it renames the id.
-        const newId = p.base + '@' + dst.name;
-        if (newId === id) return;
-        if (state.clients[newId]) { banner(`${newId} already exists.`, true); return; }
-        state.clients[newId] = c;
-        delete state.clients[id];
-      } else {
-        c.class = dst.name;
-        state.clients[id] = c;
-      }
-    } else {
-      return;
-    }
-  } else {
+  if (s.kind !== 'c' || dst.kind !== 'k') return;
+  const res = setClientClass(s.name, dst.name);
+  if (!res.ok) {
+    if (res.error) banner(res.error, true);
     return;
   }
+  if (!res.changed) return;
   boardChanged();
 }
 
@@ -503,17 +417,16 @@ function boardRemoveCable(key) {
   const i = key.indexOf('|');
   const kind = key.slice(0, i);
   const name = key.slice(i + 1);
-  const c = state.clients[name];
-  if (kind === 'fb' && state.classes[name]) {
-    state.classes[name].fallback = null;
-  } else if (kind === 'ovr' && c) {
-    delete c.tool; delete c.tier; delete c.model; delete c.model_expires_at; delete c.temporary_override; delete c.temporary_override_expires_at; delete c.temporary_override; delete c.temporary_override_expires_at;
-  } else if (kind === 'cls' && c) {
+  if (kind === 'fb') {
+    clearClassFallback(name);
+  } else if (kind === 'ovr') {
+    clearClientOverride(name);
+  } else if (kind === 'cls' && state.clients[name]) {
     if (splitClient(name).scope) {
       if (!confirm(`Delete the class-scoped override ${name}?`)) return;
-      delete state.clients[name];
+      deleteClient(name);
     } else {
-      delete c.class;
+      setClientClass(name, '');
     }
   }
   boardSel = null;
@@ -521,36 +434,27 @@ function boardRemoveCable(key) {
 }
 
 function boardSetClassEffort(name, v) {
-  const c = state.classes[name];
-  if (!c) return;
-  if (v) c.effort = v; else delete c.effort;
+  if (!setClassEffort(name, v)) return;
   boardChanged();
 }
 
 function boardClearFallback(name) {
-  if (state.classes[name]) state.classes[name].fallback = null;
+  if (!clearClassFallback(name)) return;
   boardChanged();
 }
 
 function boardSetClientModel(id, v) {
-  const c = state.clients[id];
-  if (!c) return;
-  v = v.trim();
-  if (v) { c.model = v; c.temporary_override = v; c.tool = modelTool(v, c.tool); delete c.tier; delete c.model_expires_at; delete c.temporary_override_expires_at; } else { delete c.model; delete c.model_expires_at; delete c.temporary_override; delete c.temporary_override_expires_at; }
+  if (!setClientModel(id, v)) return;
   boardChanged();
 }
 
 function boardSetClientEffort(id, v) {
-  const c = state.clients[id];
-  if (!c) return;
-  if (v) c.effort = v; else delete c.effort;
+  if (!setClientEffort(id, v)) return;
   boardChanged();
 }
 
 function boardClearOverride(id) {
-  const c = state.clients[id];
-  if (!c) return;
-  delete c.tool; delete c.tier; delete c.model; delete c.model_expires_at; delete c.temporary_override; delete c.temporary_override_expires_at;
+  if (!clearClientOverride(id)) return;
   boardChanged();
 }
 

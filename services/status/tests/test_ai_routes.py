@@ -13,8 +13,13 @@ from cockpit.pages.main import PAGE
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "cockpit" / "static"
 MAIN_JS = (STATIC_DIR / "main.js").read_text()
-AI_ROUTES_PAGE = ((Path(__file__).resolve().parent.parent / "cockpit" / "templates" / "ai_routes.html").read_text()
-                  + (STATIC_DIR / "ai_routes.js").read_text())
+AI_ROUTES_PAGE = (
+    (Path(__file__).resolve().parent.parent / "cockpit" / "templates" / "ai_routes.html").read_text()
+    + (STATIC_DIR / "ai_routes_state.js").read_text()
+    + (STATIC_DIR / "ai_routes.js").read_text()
+    + (STATIC_DIR / "ai_routes_board.js").read_text()
+    + (STATIC_DIR / "ai_routes_reauth.js").read_text()
+)
 
 
 class TestAiRoutesTabIntegration(unittest.TestCase):
