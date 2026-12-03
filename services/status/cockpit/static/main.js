@@ -27,9 +27,6 @@ function setProjectsTabLink(href) {
 }
 setProjectsTabLink(`http://${location.hostname}:8400/#/projects`);
 
-// Folded by default: this page is for operating the homelab, not staring at it.
-const isOpen = (g) => localStorage.getItem("fold:" + g) === "open";
-
 const icon = (name) => ICONS[name] || "";
 const iconOf = (s) => icon(s.icon || String(s.name).trim().toLowerCase().replace(/[ _]+/g, "-"));
 // Where it runs, when that is not this box. The service's own icon already says
@@ -37,50 +34,10 @@ const iconOf = (s) => icon(s.icon || String(s.name).trim().toLowerCase().replace
 const nodeBadge = (s) => s.node === "pi" && s.icon !== "raspberry"
   ? `<span class="node" title="runs on the Raspberry Pi">${icon("raspberry")}</span>` : "";
 
-function altSession(s) {
-  const list = s.tmux_sessions || [];
-  if (!list.length) return "";
-  return list.map(name => {
-    const live = s.attached_sessions && s.attached_sessions.includes(name);
-    return `<a class="alt" href="/terminal?session=${qs(name)}"
-      title="tmux session: ${esc(name)}">${icon("terminal")}<span class="dot ${live ? "up" : "warn"}"></span></a>`;
-  }).join("");
-}
-
 // An address you paste into an agent's config, not a page you visit. Copying is
 // the only thing you ever do with it, so that is the only button it gets.
 const copyBtn = (value, cls) => `<button class="${cls}" data-copy="${esc(value)}"
   title="Copy ${esc(value)}">${cls === "alt copy" ? icon("copy") : "Copy"}</button>`;
-
-function chip(s) {
-  const { primary, alt, altLabel } = links(s);
-  // No page behind it, but still worth a chip when it names an endpoint: you
-  // come here to read its state and take the address away with you.
-  if (!primary && !s.endpoint) return "";
-  const cls = "chip" + (s.state === "up" ? "" : " offline");
-  const head = `<span class="dot ${esc(s.state)}"></span>${iconOf(s)}${esc(s.name)}${nodeBadge(s)}`;
-  const altList = (s.alt_links && s.alt_links.length)
-    ? s.alt_links
-    : (alt ? [{ href: alt, icon: s.alt_icon, label: altLabel }] : []);
-  const altButtons = altList.map(a => `<a class="alt" href="${esc(a.href)}"${a.href.startsWith("/") ? "" : ' target="_blank" rel="noopener"'}
-    title="${esc(a.label || a.icon || "alt")}: ${esc(a.href)}">${icon(a.icon) || esc(a.label || "alt")}</a>`).join("");
-  return `<span class="${cls}">
-    ${primary
-      ? `<a href="${esc(primary)}" target="_blank" rel="noopener">${head}</a>`
-      : `<span class="plain" title="${esc(s.endpoint)}">${head}</span>`}
-    ${s.endpoint ? copyBtn(s.endpoint, "alt copy") : ""}
-    ${altSession(s)}
-    ${s.has_chip_shell ? `<a class="alt" href="/terminal?service=${qs(s.name)}"
-      title="shell: ${esc(s.command)}">${icon("terminal")}</a>` : ""}
-    ${altButtons}</span>`;
-}
-
-function launcher(l) {
-  if (!l.enabled) return "";
-  return `<span class="chip term">
-    <a href="/terminal?service=${qs(l.name)}">${icon(l.icon)}${esc(l.name)}
-      ${l.command ? `<code>${esc(l.command)}</code>` : ""}</a></span>`;
-}
 
 // The tmux sessions a preconfigured row owns: its claude, agy and Shell
 // buttons (names as tmux_manager.session_name_for_check builds them, plus the
@@ -154,42 +111,6 @@ function sessionRow(l, tmux) {
     <td style="text-align:center;">${shell}</td>
     <td style="text-align:center;">${del}</td>
   </tr>`;
-}
-
-function card(s) {
-  const { primary, alt, altLabel } = links(s);
-  const named = (href, label) =>
-    `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
-  const altList = (s.alt_links && s.alt_links.length)
-    ? s.alt_links
-    : (s.alt_link ? [{ href: s.alt_link, icon: s.alt_icon, label: s.alt_label }] : []);
-  const consoles = altList.map(a => named(a.href, a.label || a.icon || "alt")).join("");
-  const toggleBtn = s.can_toggle
-    ? `<button class="btn-toggle ${s.unit_enabled ? "on" : "off"}" data-toggle-service="${esc(s.name)}" data-enabled="${s.unit_enabled ? "true" : "false"}" title="${s.unit_enabled ? "Click to disable (systemctl disable)" : "Click to enable (systemctl enable)"}"><span class="dot ${s.unit_enabled ? "up" : "down"}"></span>${s.unit_enabled ? "Enabled" : "Disabled"}</button>`
-    : "";
-  const acts = [
-    toggleBtn,
-    s.has_logs ? `<a href="/logs?service=${qs(s.name)}">Logs</a>` : "",
-    s.has_terminal ? `<a href="/terminal?service=${qs(s.name)}">Shell</a>` : "",
-    s.has_terminal ? `<a href="/terminal?service=${qs(s.name)}&cmd=agy">agy</a>` : "",
-    s.has_terminal ? `<a href="/terminal?service=${qs(s.name)}&cmd=claude">claude</a>` : "",
-    s.has_host_shell ? `<a href="/terminal?service=${qs(s.name)}&where=host">Compose</a>` : "",
-    alt ? `<a href="${esc(alt)}" target="_blank" rel="noopener">${altLabel}</a>` : "",
-    consoles,
-    s.endpoint ? copyBtn(s.endpoint, "copy") : "",
-  ].join("");
-  return `<div class="card ${esc(s.state)}">
-    <span class="dot"></span>
-    <div class="body">
-      <div class="name">${iconOf(s)}${primary
-        ? `<a href="${esc(primary)}" target="_blank" rel="noopener">${esc(s.name)}</a>`
-        : esc(s.name)}${nodeBadge(s)}</div>
-      <div class="detail">${esc(s.detail)}</div>
-      <div class="meta">${[s.meta, s.note].filter(Boolean).map(esc).join(" · ")}</div>
-      ${s.endpoint ? `<div class="meta"><code>${esc(s.endpoint)}</code></div>` : ""}
-      <div class="acts">${acts}</div>
-    </div>
-  </div>`;
 }
 
 let servicesSortColumn = "group";
@@ -428,65 +349,6 @@ function updateServicesTableRows() {
   tbody.innerHTML = filtered.map(serviceTableRow).join("");
 }
 
-const RANK = { claude: 0, antigravity: 0, terminal: 1 };
-const rank = (item) => RANK[item.icon] ?? 2;
-
-function group(g, tmux) {
-  // The quick row is the operating surface: it holds the launchers plus
-  // whatever is up and has somewhere to click through to. Ordered by what the
-  // chip opens - Claude sessions, then local shells, then plain links - so the
-  // two kinds of "somewhere to work" lead. Sorting is stable, so config order
-  // still decides within each kind.
-
-  const tmuxCount = tmux ? tmux.count : 0;
-  const tmuxBadge = tmuxCount > 0 ? ` (${tmuxCount})` : "";
-  const infraLaunchers = g.name === "Infra" ? [
-    { icon: "terminal", html: `<span class="chip term"><a href="/tmux" title="manage and open active tmux sessions">${icon("terminal")}Tmux sessions${tmuxBadge}</a></span>` },
-  ] : [];
-  const launchers = g.launchers.filter(l => l.enabled).map(l => ({ icon: l.icon, html: launcher(l) }));
-
-  // Services are filtered by activeStateFilter:
-  // - When null, all services in the group are shown.
-  // - When "up", "warn", "down", "unknown", only services matching that state are shown.
-  let matchingServices = g.services;
-  if (activeStateFilter !== null) {
-    matchingServices = g.services.filter(s => s.state === activeStateFilter);
-  }
-
-  const eligible = matchingServices.filter(s => !s.headline)
-    .filter(s => s.pinned || (s.state === "up" && (s.link || s.remote || s.endpoint)) || s.state === "warn" || s.state === "down");
-
-  const quick = [
-    ...infraLaunchers,
-    ...launchers,
-    ...eligible.map(s => ({ icon: s.icon, html: chip(s) })),
-  ].sort((a, b) => rank(a) - rank(b)).map(item => item.html).join("");
-
-  // If there are no launchers and no matching services, don't show the group
-  if (!quick && matchingServices.length === 0) {
-    return "";
-  }
-
-  const counts = ["down", "warn", "unknown", "up"]
-    .map(state => [state, matchingServices.filter(s => s.state === state).length])
-    .filter(([, n]) => n > 0)
-    .map(([state, n]) => `<span><span class="dot ${state}"></span>${n} ${state}</span>`)
-    .join("");
-
-  const hasDegraded = matchingServices.some(s => s.state === "warn" || s.state === "down");
-  const details = matchingServices.length ? `
-    <details class="more" data-group="${esc(g.name)}"${hasDegraded || activeStateFilter !== null || isOpen(g.name) ? " open" : ""}>
-      <summary>${matchingServices.length} ${matchingServices.length > 1 ? "Services" : "Service"} · Logs &amp; shells</summary>
-      <div class="grid">${matchingServices.map(card).join("")}</div>
-    </details>` : "";
-
-  return `<section class="group">
-    <div class="ghead"><h2>${esc(g.name)}</h2>${counts ? `<span class="gsum">${counts}</span>` : ""}</div>
-    <div class="quick">${quick}</div>
-    ${details}
-  </section>`;
-}
-
 // Plan-usage health bars: how close the Claude and Antigravity accounts
 // running this homelab are to their 5-hour and weekly limits. Refreshed on
 // its own slow timer server-side (usage.py) and polled asynchronously via /api/usage.
@@ -611,19 +473,6 @@ let lastSignature = "";
 function render(data) {
   lastData = data;
   const t = data.totals;
-  const lead = (data.headline || []).map(chip).join("");
-  const tmuxCount = data.tmux ? data.tmux.count : 0;
-  const tmuxBadge = tmuxCount > 0 ? ` (${tmuxCount})` : "";
-
-  const newSessionChip = `<span class="chip term"><a href="/terminal?session=new" title="start direct terminal session in ~">${icon("terminal")}+ New session</a></span>`;
-  const lastActive = data.tmux ? (data.tmux.last_active || (data.tmux.sessions && data.tmux.sessions[0])) : null;
-  const lastActivePill = lastActive ? (() => {
-    const raw = lastActive.name;
-    const shortName = raw.startsWith("cockpit-") ? raw.slice(8) : raw;
-    const cls = lastActive.attached ? "up" : "warn";
-    return `<a class="pill ${cls}" href="/terminal?session=${qs(raw)}" title="resume last active session (${esc(raw)})"><span class="dot"></span><b>${esc(shortName)}</b></a>`;
-  })() : "";
-  const allTmuxChip = `<span class="chip term"><a href="/tmux" title="manage all tmux sessions">${icon("terminal")}Tmux sessions${tmuxBadge}</a></span>`;
 
   const statePills = [
     ["up", "Up", t.up], ["warn", "Degraded", t.warn],
@@ -855,15 +704,6 @@ document.addEventListener("click", async (event) => {
   } finally {
     await poll();
   }
-});
-
-document.getElementById("expand").addEventListener("click", (event) => {
-  event.preventDefault();
-  const details = document.querySelectorAll("details.more");
-  if (!details.length) return;
-  const opening = [...details].some(el => !el.open);
-  details.forEach(el => { el.open = opening; });
-  event.target.textContent = opening ? "Collapse all" : "Expand all";
 });
 
 // Build stamp: the build this page loaded with, and a hint when the server has since
