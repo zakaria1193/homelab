@@ -10,9 +10,11 @@
 #
 # Order: Docker unreachable -> FAIL, exit non-zero (not read as "stopped").
 # No containers for the project -> SKIP, exit 0, nothing pulled or started.
-# Otherwise `compose pull`; a failed pull -> FAIL, exit non-zero, `up -d` is
-# not run (the old containers keep running). Then `compose up -d`, then
-# compose-verify.sh; the exit status is that of the first failing step, or 0.
+# Otherwise `compose pull --policy missing` (every image in media/karakeep is
+# pinned, so images already cached locally do not hit registry DNS); a failed
+# pull -> FAIL, exit non-zero, `up -d` is not run (the old containers keep
+# running). Then `compose up -d`, then compose-verify.sh; the exit status is
+# that of the first failing step, or 0.
 set -u
 
 STACK_DIR="${1:?usage: compose-upgrade.sh <stack-dir> [project-name]}"
@@ -55,7 +57,7 @@ if [ -z "$running_ids" ]; then
 fi
 
 echo "=== Pulling $PROJECT images ==="
-if ! compose pull; then
+if ! compose pull --policy missing; then
 	echo "[FAIL] $PROJECT: pull failed, old containers left running"
 	exit 1
 fi

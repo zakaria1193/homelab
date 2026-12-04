@@ -241,39 +241,62 @@ verify:
 # playwright stacks are pinned, so their pulls here are no-ops.
 UPGRADE_TARGETS = upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep
 
-upgrade:
-	@date +%s > $(AI_DIR)/.last_upgrade 2>/dev/null || true; \
-	fail=0; failed_list=""; summary=""; \
-	for t in $(UPGRADE_TARGETS); do \
-		$(MAKE) --no-print-directory $$t; rc=$$?; \
-		if [ $$rc -eq 0 ]; then \
-			summary="$$summary  $$t  OK\n"; \
+# Resolve to the main checkout when run from a linked git worktree (such as
+# pjm's maint-homelab worktree), so .last_upgrade and upgrade.log land in the
+# deployed repo where the cockpit's ai-services-upgrade probe reads them.
+# Overridable (tests pass MAIN_AI_DIR or run inside an isolated STUB_ROOT).
+MAIN_AI_DIR ?= $(shell \
+	git_dir=$$(git -C $(AI_DIR) rev-parse --absolute-git-dir 2>/dev/null); \
+	common=$$(git -C $(AI_DIR) rev-parse --path-format=absolute --git-common-dir 2>/dev/null); \
+	if [ -n "$$git_dir" ] && [ -n "$$common" ] && [ "$$git_dir" != "$$common" ]; then \
+		main=$$(git -C $(AI_DIR) worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p'); \
+		prefix=$$(git -C $(AI_DIR) rev-parse --show-prefix 2>/dev/null); \
+		if [ -n "$$main" ] && [ -d "$$main/$${prefix%/}" ]; then \
+			echo "$${main%/}/$${prefix%/}"; \
 		else \
-			summary="$$summary  $$t  FAIL (exit $$rc)\n"; \
-			fail=$$((fail+1)); \
-			if [ -z "$$failed_list" ]; then failed_list="$$t"; else failed_list="$$failed_list $$t"; fi; \
+			echo "$(AI_DIR)"; \
 		fi; \
-	done; \
-	$(MAKE) --no-print-directory verify AUTO_HEAL=1 PRUNE=1; verify_rc=$$?; \
-	$(MAKE) --no-print-directory test-tokens-notify || true; \
-	echo "=========================================="; \
-	echo "Upgrade summary"; \
-	echo "=========================================="; \
-	printf "$$summary"; \
-	if [ $$fail -eq 0 ]; then \
-		echo "[OK] All sub-upgrades succeeded"; \
 	else \
-		echo "[FAIL] $$fail sub-upgrade(s) failed: $$failed_list"; \
-		if [ -x "$(ROOT)/tools/slackbot-notify.sh" ]; then \
-			"$(ROOT)/tools/slackbot-notify.sh" --channel "$(SLACK_CHANNEL)" --status warn \
-				--title "Weekly upgrade: sub-upgrade failed" \
-				"$$failed_list - old version may still be running, see services/AI/upgrade.log" \
-				|| echo "[WARN] could not send the Slack alert"; \
+		echo "$(AI_DIR)"; \
+	fi)
+
+upgrade:
+	@date +%s > $(MAIN_AI_DIR)/.last_upgrade 2>/dev/null || true; \
+	rc_file="$$(mktemp)"; \
+	{ \
+		fail=0; failed_list=""; summary=""; \
+		for t in $(UPGRADE_TARGETS); do \
+			$(MAKE) --no-print-directory $$t; rc=$$?; \
+			if [ $$rc -eq 0 ]; then \
+				summary="$$summary  $$t  OK\n"; \
+			else \
+				summary="$$summary  $$t  FAIL (exit $$rc)\n"; \
+				fail=$$((fail+1)); \
+				if [ -z "$$failed_list" ]; then failed_list="$$t"; else failed_list="$$failed_list $$t"; fi; \
+			fi; \
+		done; \
+		$(MAKE) --no-print-directory verify AUTO_HEAL=1 PRUNE=1; verify_rc=$$?; \
+		$(MAKE) --no-print-directory test-tokens-notify || true; \
+		echo "=========================================="; \
+		echo "Upgrade summary"; \
+		echo "=========================================="; \
+		printf "$$summary"; \
+		if [ $$fail -eq 0 ]; then \
+			echo "[OK] All sub-upgrades succeeded"; \
 		else \
-			echo "[WARN] tools/slackbot-notify.sh not found - no Slack alert sent"; \
+			echo "[FAIL] $$fail sub-upgrade(s) failed: $$failed_list"; \
+			if [ -x "$(ROOT)/tools/slackbot-notify.sh" ]; then \
+				"$(ROOT)/tools/slackbot-notify.sh" --channel "$(SLACK_CHANNEL)" --status warn \
+					--title "Weekly upgrade: sub-upgrade failed" \
+					"$$failed_list - old version may still be running, see services/AI/upgrade.log" \
+					|| echo "[WARN] could not send the Slack alert"; \
+			else \
+				echo "[WARN] tools/slackbot-notify.sh not found - no Slack alert sent"; \
+			fi; \
 		fi; \
-	fi; \
-	[ $$fail -eq 0 ] && [ $$verify_rc -eq 0 ]
+		if [ $$fail -eq 0 ] && [ $$verify_rc -eq 0 ]; then echo 0 > "$$rc_file"; else echo 1 > "$$rc_file"; fi; \
+	} 2>&1 | tee -a $(MAIN_AI_DIR)/upgrade.log; \
+	final_rc="$$(cat "$$rc_file" 2>/dev/null || echo 1)"; rm -f "$$rc_file"; exit $$final_rc
 
 test-tokens:
 	@$(MAKE) -C $(ROOT)/services/status test-tokens

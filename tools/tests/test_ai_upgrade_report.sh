@@ -100,6 +100,7 @@ SH
 run_upgrade() {
 	# run_upgrade <fail-list> <slack-ok 0|1> <call-log-file> [tokens-fail 0|1]
 	env -u MAKEFLAGS -u MAKELEVEL PATH="$BIN_DIR:$PATH" \
+		MAIN_AI_DIR="$STUB_ROOT/services/AI" \
 		FAIL_LIST="$1" STUB_SLACK_OK="$2" STUB_SLACK_LOG="$3" STUB_TOKENS_FAIL="${4:-0}" \
 		timeout 60 make --no-print-directory -C "$STUB_ROOT/services/AI" upgrade
 }
