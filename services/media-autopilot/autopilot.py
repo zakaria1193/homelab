@@ -770,12 +770,19 @@ def _parse_id(s):
         return None
 
 
+# Snap docker on this host resets connections on 127.0.0.1 for bridge-published
+# container ports (*arr, Transmission), so default to the LAN address (same as
+# services/status/cockpit/tokens.py). Jellyfin runs with network_mode: host,
+# where both work, so keep the three on LAN_HOST for consistency.
+LAN_HOST = os.environ.get("HOMELAB_LAN_HOST", "192.168.1.10")
+
+
 def _sonarr():
-    return Sonarr(os.environ.get("SONARR_URL", "http://127.0.0.1:8989"), sonarr_key())
+    return Sonarr(os.environ.get("SONARR_URL", f"http://{LAN_HOST}:8989"), sonarr_key())
 
 
 def _radarr():
-    return Radarr(os.environ.get("RADARR_URL", "http://127.0.0.1:7878"), arr_key("radarr"))
+    return Radarr(os.environ.get("RADARR_URL", f"http://{LAN_HOST}:7878"), arr_key("radarr"))
 
 
 def cli(argv):
@@ -849,9 +856,9 @@ def main():
         jkey = os.environ.get("JELLYFIN_API_KEY", "")
         if not jkey:
             raise RuntimeError("JELLYFIN_API_KEY is not set (see .env.example)")
-        run(Sonarr(os.environ.get("SONARR_URL", "http://127.0.0.1:8989"), sonarr_key()),
-            Jellyfin(os.environ.get("JELLYFIN_URL", "http://127.0.0.1:8096"), jkey), dry=dry,
-            radarr=Radarr(os.environ.get("RADARR_URL", "http://127.0.0.1:7878"), arr_key("radarr")))
+        run(_sonarr(),
+            Jellyfin(os.environ.get("JELLYFIN_URL", f"http://{LAN_HOST}:8096"), jkey), dry=dry,
+            radarr=_radarr())
     except Exception as e:  # noqa: BLE001 - one failed run must not kill the timer
         log(f"FAILED: {e}")
         try:

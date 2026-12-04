@@ -26,7 +26,10 @@ LOG = Path(os.environ.get("DISK_GUARD_LOG", HERE / "disk_guard.log"))
 GB = 1024 ** 3
 FLOOR = int(float(os.environ.get("DISK_GUARD_MIN_FREE_GB", "100")) * GB)
 MARGIN = int(float(os.environ.get("DISK_GUARD_RESUME_MARGIN_GB", "20")) * GB)
-RPC = os.environ.get("TRANSMISSION_RPC", "http://127.0.0.1:9091/transmission/rpc")
+# Snap docker on this host resets connections on 127.0.0.1 for bridge-published
+# container ports, so default to the LAN address (same as tokens.py).
+LAN_HOST = os.environ.get("HOMELAB_LAN_HOST", "192.168.1.10")
+RPC = os.environ.get("TRANSMISSION_RPC", f"http://{LAN_HOST}:9091/transmission/rpc")
 WATCH = os.environ.get("DLDIR", str(Path.home() / "content" / "downloads"))
 HEARTBEAT_S = 3600
 NOTIFY = HERE.parent.parent / "tools" / "slackbot-notify.sh"
