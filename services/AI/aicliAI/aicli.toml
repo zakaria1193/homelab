@@ -50,9 +50,9 @@ reauth_account = "zakaria1193@gmail.com"
 remote_control = false
 
 [agy.tiers]
-low = "gemini-4-carbon-low"   # Gemini 3.8 Flash was removed from agy (2026-12-01); Carbon is its cheap tier
+low = "gemini-4-hydrogen-low"
 default = "gemini-4-hydrogen-medium"
-deep = "gemini-4-hydrogen-high"
+deep = "gemini-4-neon-high"
 
 # Backend failure alerts (aicli runtime fallback, aicli PR #20): when one tool/model fails
 # 3 times in 30 min, aicli runs this command with the message as its last argument, at
@@ -93,10 +93,7 @@ frequency = "Moderate (ticket creation & review)"
 tool = "claude"
 tier = "deep"
 effort = "high"
-fallback = [
-    { tool = "agy", model = "gemini-4-argon-high", group = "Gemini 4 Argon" },
-    { tool = "agy", model = "gemini-4-neon-high", group = "Gemini Models" },
-]
+fallback = { tool = "agy", model = "gemini-4-neon-high", group = "Gemini Models" }
 
 [classes.standard-dev]
 description = "Standard code implementation, ticket subtask execution"
@@ -128,10 +125,7 @@ frequency = "On-demand, interactive"
 tool = "claude"
 tier = "default"
 effort = "medium"
-fallback = [
-    { tool = "agy", model = "gemini-4-argon-medium", group = "Gemini 4 Argon" },
-    { tool = "agy", model = "gemini-4-hydrogen-medium", group = "Gemini Models" },
-]
+fallback = { tool = "agy", model = "gemini-4-hydrogen-medium", group = "Gemini Models" }
 
 [classes.conversation-deep]
 description = "Talking to a project agent that must think and push back (pjm Product lead)"
@@ -139,10 +133,7 @@ frequency = "On-demand, interactive"
 tool = "claude"
 tier = "deep"
 effort = "high"
-fallback = [
-    { tool = "agy", model = "gemini-4-argon-high", group = "Gemini 4 Argon" },
-    { tool = "agy", model = "gemini-4-neon-high", group = "Gemini Models" },
-]
+fallback = { tool = "agy", model = "gemini-4-neon-high", group = "Gemini Models" }
 
 [classes.lightweight-task]
 description = "High-throughput data extraction, job scraping, metadata tagging"
@@ -186,7 +177,7 @@ description = "Direct interactive human terminal sessions"
 frequency = "On-demand by user"
 tool = "claude"
 tier = "default"
-fallback = { tool = "agy", model = "gemini-4-carbon-medium", group = "Gemini Models" }
+fallback = { tool = "agy", model = "gemini-4-neon-medium", group = "Gemini Models" }
 
 # Browser-authenticated sessions needing Claude in Chrome (Cloudflare, Resend, external dashboards).
 # No fallback to agy: only Claude Code supports --chrome.
