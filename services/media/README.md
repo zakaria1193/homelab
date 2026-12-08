@@ -96,21 +96,28 @@ code path that denies writes on sockets the profile allows
 [docker-snap#350](https://github.com/canonical/docker-snap/issues/350)).
 It started on 2026-09-30 when snapd refreshed itself to 2.77.1.
 
-**Fix applied on 2026-10-11.** snapd rolled back to 2.76.3 (parser 4.1, no ABI
-5.0) and its refreshes held, AppArmor still enforcing:
+**Fix applied on 2026-10-11, and again on 2026-12-08.** snapd rolled back to
+2.76.3 (parser 4.1, no ABI 5.0) and its refreshes held, AppArmor still
+enforcing:
 
 ```bash
 sudo snap revert snapd
-sudo snap refresh --hold=720h snapd     # held until 2026-11-10
+sudo snap refresh --hold snapd          # no end date
 sudo snap restart docker.dockerd
 ```
+
+The first fix used a 30-day hold. It ran out on 2026-11-10, snapd updated
+itself to 2.78 (same bug), and the containers were cut off again until
+2026-12-08. The hold now has no end date, so it cannot run out on its own.
 
 Then run each *arr's indexer and download-client tests (Settings → Indexers /
 Download Clients → Test All) so they leave the failure back-off.
 
-**Before the hold expires**, check whether a kernel with the fix
-(`apparmor: fix fine grained inet mediation sock_file_perm`) is installed. If
-it is, `sudo snap refresh --unhold snapd`. If not, extend the hold.
+**Lifting the hold.** Only once a kernel with the fix
+(`apparmor: fix fine grained inet mediation sock_file_perm`) is installed:
+`sudo snap refresh --unhold snapd`, then check that a container can still
+resolve names (`docker exec prowlarr getent hosts google.com`). Until then
+snapd gets no updates; `snap info snapd | grep hold` shows the hold.
 
 ## Disk guard
 
