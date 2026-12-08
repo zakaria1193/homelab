@@ -278,13 +278,29 @@ inline SVG, so they render with no outbound access.
 |---|---|---|
 | `systemd` | `systemctl show` — auto-detects user vs system scope | `unit` (defaults to section name) |
 | `systemd-user` / `systemd-system` | Same, but pins the scope | `unit` |
-| `docker` | `docker ps` state + health | `container` (defaults to section name) |
+| `docker` | `docker ps` state + health; then, if set, the app's own health endpoint | `container` (defaults to section name), `health_url`, `api_key_file` |
 | `http` | HTTP GET; 2xx–4xx = up, 5xx = degraded | `url` |
 | `port` | TCP connect | `probe_host` (default `127.0.0.1`), `port` |
 | `logfile` | Freshness + success/failure patterns in a log file | `path` (relative paths resolve from the repo root), `ok_pattern`, `fail_pattern`, `max_age_hours` |
 | `shell` | *none* — a terminal launcher, never probed, never counted | `command`, `dir` |
 
 Config order decides both the order of the groups and the order within one.
+
+### App health behind a container
+
+A running container is not a working app. In the snapd/AppArmor outages
+(see `services/media/README.md`) every container stayed `Up` while none of
+them could reach the network, so the cards stayed green for weeks. The apps
+noticed, but their own Slack alerts needed the network that was gone.
+
+So a `docker` entry can name `health_url`: once the container is running,
+the probe GETs it from the host and anything but 2xx turns the card amber -
+which the Slack sweep alerts on like any other amber card. With
+`api_key_file` (a Servarr `config.xml`), the request carries its `<ApiKey>`
+and the reply is read as a Servarr health list: any `error` item, such as
+"All indexers are unavailable", turns the card amber with that message.
+Warnings (an update is out, one flaky indexer) do not: the app shows those
+itself.
 
 `%(host)s` in a `link` expands to the `[DEFAULT] host` value, which
 `STATUS_LINK_HOST` in `.env` overrides; `%(pi)s` is the Raspberry Pi gateway.

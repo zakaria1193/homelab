@@ -169,6 +169,13 @@ def load_checks(path=None):
                 # 0 = never probed by homelab-status-notify (the Slack health
                 # alert sweep); default on. `type = shell` is always excluded.
                 "notify": section.getboolean("notify", fallback=True),
+                # The app's own health endpoint, asked once the container (or
+                # unit) is up: a running container can still be cut off from
+                # the network, which only the app itself notices.
+                "health_url": section.get("health_url", "").strip(),
+                # A Servarr config.xml (Sonarr, Radarr, Prowlarr, ...) whose
+                # <ApiKey> authenticates `health_url`.
+                "api_key_file": resolve_path(section.get("api_key_file", "")),
             }
         )
         if pi_host and pi_host in " ".join(

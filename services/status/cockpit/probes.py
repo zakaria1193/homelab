@@ -1,8 +1,10 @@
 """Probes: how each check type in services.conf is turned into a state,
 plus the per-service helpers built on them (logs, working directory)."""
 
+import json
 import os
 import pwd
+import re
 import socket
 import subprocess
 import time
@@ -169,7 +171,66 @@ def check_docker(check):
         state = WARN
     else:
         state = DOWN
-    return {"state": state, "detail": status or container_state, "meta": "docker"}
+    detail = status or container_state
+    if state == UP and check.get("health_url"):
+        problem = app_health(check)
+        if problem:
+            state, detail = WARN, "%s · %s" % (detail, problem)
+    return {"state": state, "detail": detail, "meta": "docker"}
+
+
+def read_api_key(path):
+    """The <ApiKey> of a Servarr config.xml, or "" if it cannot be read."""
+    try:
+        with open(path) as handle:
+            match = re.search(r"<ApiKey>\s*([^<\s]+)\s*</ApiKey>", handle.read())
+    except OSError:
+        return ""
+    return match.group(1) if match else ""
+
+
+def servarr_errors(items):
+    """The `error` messages in a Servarr /api/vN/health list. Warnings (an
+    update is out, Allowed Hosts unset, one flaky indexer) are left to the app
+    itself: alerting on them would keep the card amber for good."""
+    if not isinstance(items, list):
+        return []
+    return [
+        str(item.get("message", "")).strip() or "health error"
+        for item in items
+        if isinstance(item, dict) and item.get("type") == "error"
+    ]
+
+
+def app_health(check):
+    """Ask the app behind a running container how it is doing. Returns "" when
+    it is fine, otherwise a short reason. Anything but 2xx is a problem here
+    (unlike `type = http`, where 401/403 count as up): a health endpoint that
+    refuses us is not telling us the app is well."""
+    headers = {"User-Agent": "homelab-cockpit/1.0"}
+    key_file = check.get("api_key_file")
+    if key_file:
+        key = read_api_key(key_file)
+        if not key:
+            return "no API key in %s" % os.path.basename(key_file)
+        headers["X-Api-Key"] = key
+    try:
+        with urlopen(Request(check["health_url"], headers=headers), timeout=TIMEOUT) as resp:
+            body = resp.read(256 * 1024)
+    except HTTPError as exc:
+        return "health HTTP %d" % exc.code
+    except (URLError, socket.timeout, OSError) as exc:
+        return "health unreachable: %s" % getattr(exc, "reason", exc)
+    if not key_file:
+        return ""
+    try:
+        errors = servarr_errors(json.loads(body.decode("utf-8", errors="replace")))
+    except ValueError:
+        return "health: not JSON"
+    if not errors:
+        return ""
+    more = " (+%d more)" % (len(errors) - 1) if len(errors) > 1 else ""
+    return errors[0][:160] + more
 
 
 def check_http(check):
