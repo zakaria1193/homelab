@@ -1,0 +1,119 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git worktree:*)",
+      "Bash(pnpm install:*)",
+      "Bash(gh pr create:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(NEXT_PUBLIC_WHATSAPP_ENABLED=false pnpm run deploy:*)",
+      "Bash(pnpm exec wrangler secret delete SUPABASE_SERVICE_ROLE_KEY:*)",
+      "Bash(curl -X DELETE https://api.supabase.com/v1/projects/fbnuftdjktyyltwuuhtv:*)",
+      "Bash(make -C /home/zfadli/my_repos/homelab/services/AI/playwrightMcpAI systemd-setup:*)",
+      "Bash(make -C /home/zfadli/my_repos/homelab/services/status upgrade:*)",
+      "Bash(make -C /home/zfadli/my_repos/homelab/services/status notify-setup:*)",
+      "Bash(make -C /home/zfadli/my_repos/homelab/services/AI/aicliAI upgrade:*)",
+      "Bash(make upgrade)",
+      "Bash(make -C */services/AI/playwrightMcpAI systemd-setup*)",
+      "Bash(pnpm deploy:integration)",
+      "Bash(cd ~/my_repos/farah/communication && pnpm deploy:integration)",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__navigate",
+      "mcp__claude-in-chrome__read_page",
+      "mcp__claude-in-chrome__get_page_text",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "mcp__claude-in-chrome__tabs_close_mcp",
+      "mcp__claude-in-chrome__read_console_messages",
+      "mcp__claude-in-chrome__read_network_requests"
+    ],
+    "ask": [
+      "Bash(pnpm deploy:*)",
+      "Bash(pnpm exec wrangler:*)",
+      "Bash(gh secret:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(curl -X DELETE:*)",
+      "Bash(curl -X POST https://api.cloudflare.com:*)",
+      "Bash(sudo systemctl stop:*)",
+      "Bash(sudo systemctl disable:*)",
+      "Bash(sudo systemctl mask:*)",
+      "Bash(sudo systemctl kill:*)",
+      "Bash(sudo rm:*)",
+      "Bash(curl -s -X DELETE:*)",
+      "mcp__claude-in-chrome__computer",
+      "mcp__claude-in-chrome__form_input",
+      "mcp__claude-in-chrome__file_upload",
+      "mcp__claude-in-chrome__javascript_tool"
+    ]
+  },
+  "model": "claude-sonnet-5",
+  "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "impeccable@impeccable": true
+  },
+  "extraKnownMarketplaces": {
+    "voltagent-subagents": {
+      "source": {
+        "source": "github",
+        "repo": "VoltAgent/awesome-claude-code-subagents"
+      }
+    },
+    "caveman": {
+      "source": {
+        "source": "github",
+        "repo": "JuliusBrussee/caveman"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "remoteControlAtStartup": true,
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(rm:supabase/migrations/*)",
+      "Bash(git push --force:*) in zakaria1193/farah"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured \u2014 repo uses Supabase (self-hosted local Postgres via scripts/local-db.mjs, or supabase start locally)",
+      "**Repository visibility**: private (zakaria1193/farah, confirmed via gh)",
+      "**Internal sharing / snippet hosting**: None configured \u2014 treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured \u2014 .env / .env.local files in apps/console/ are gitignored except .env.example",
+      "**Default / protected branches**: Default branch is master; no protected branches listed and rulesets not queryable \u2014 do not assume unprotected",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured \u2014 assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The farah repo (github.com/zakaria1193/farah) and its origin remote only \u2014 no additional orgs configured",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured \u2014 WhatsApp Cloud API is the only external send integration (packages/shared/notifications/channel.ts), not an internal service",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: apps/console/.env, apps/console/.env.local (local secrets, never committed); Postgres tables messages and message_recipients (parent personal data \u2014 phone numbers, message content) \u2014 share only with audiences cleared by the superadmin-approval gate; service_role key must never leave the server",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries prod or production as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured \u2014 fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment; also supabase/migrations/ is the only valid schema-change path \u2014 dashboard-only changes do not count as applied",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development",
+      "**Trusted repo**: ~/my_repos/farah/communication (github.com/zakaria1193/farah, private) and its origin remote",
+      "**Org-specific CLIs**: None configured",
+      "routine under supabase/migrations/ prefix qualifies as trusted schema work in this repo"
+    ]
+  },
+  "voiceEnabled": true
+}
