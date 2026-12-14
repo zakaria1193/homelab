@@ -266,6 +266,81 @@ class TestTokenKinds(unittest.TestCase):
         self.assertFalse(tokens.is_failure({"status": "warn"}))
         self.assertFalse(tokens.is_failure({"status": "active"}))
 
+    # -- whatsapp ---------------------------------------------------------
+
+    def test_whatsapp_success(self):
+        def fake_read(_path, var):
+            return {"WHATSAPP_ACCESS_TOKEN": "wa_secret", "WHATSAPP_PHONE_NUMBER_ID": "123456789"}.get(var, "")
+
+        payload = {
+            "verified_name": "Lycee Farah",
+            "display_phone_number": "+212 600-000000",
+            "quality_rating": "GREEN",
+            "id": "123456789",
+        }
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(tokens, "CACHE_FILE", Path(tmp) / "c.json"), \
+             mock.patch.object(tokens, "_read_env_val", side_effect=fake_read), \
+             mock.patch.object(tokens.urllib.request, "urlopen", return_value=_Resp(payload)) as op:
+            res = tokens.test_token("farah_whatsapp")
+
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "active")
+        self.assertIn("Lycee Farah", res["message"])
+        self.assertIn("+212 600-000000", res["message"])
+        self.assertIn("GREEN", res["message"])
+        sent_req = op.call_args[0][0]
+        self.assertEqual(
+            sent_req.full_url,
+            "https://graph.facebook.com/v21.0/123456789?fields=verified_name,display_phone_number,quality_rating",
+        )
+        self.assertEqual(sent_req.get_method(), "GET")
+        self.assertEqual(sent_req.headers.get("Authorization"), "Bearer wa_secret")
+
+    def test_whatsapp_missing_phone_number_id_is_failure(self):
+        def fake_read(_path, var):
+            return {"WHATSAPP_ACCESS_TOKEN": "wa_secret"}.get(var, "")
+
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(tokens, "CACHE_FILE", Path(tmp) / "c.json"), \
+             mock.patch.object(tokens, "_read_env_val", side_effect=fake_read), \
+             mock.patch.object(tokens.urllib.request, "urlopen") as op:
+            res = tokens.test_token("farah_whatsapp")
+
+        self.assertFalse(res["ok"])
+        self.assertTrue(tokens.is_failure(res))
+        self.assertIn("WHATSAPP_PHONE_NUMBER_ID", res["message"])
+        op.assert_not_called()
+
+    def test_whatsapp_http_401_is_failure(self):
+        def fake_read(_path, var):
+            return {"WHATSAPP_ACCESS_TOKEN": "wa_secret", "WHATSAPP_PHONE_NUMBER_ID": "123456789"}.get(var, "")
+
+        err = tokens.urllib.error.HTTPError("https://graph.facebook.com", 401, "Unauthorized", {}, None)
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(tokens, "CACHE_FILE", Path(tmp) / "c.json"), \
+             mock.patch.object(tokens, "_read_env_val", side_effect=fake_read), \
+             mock.patch.object(tokens.urllib.request, "urlopen", side_effect=err):
+            res = tokens.test_token("farah_whatsapp")
+
+        self.assertFalse(res["ok"])
+        self.assertTrue(tokens.is_failure(res))
+        self.assertEqual(res["badge"], "HTTP 401")
+
+    def test_whatsapp_error_payload_is_failure(self):
+        def fake_read(_path, var):
+            return {"WHATSAPP_ACCESS_TOKEN": "wa_secret", "WHATSAPP_PHONE_NUMBER_ID": "123456789"}.get(var, "")
+
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(tokens, "CACHE_FILE", Path(tmp) / "c.json"), \
+             mock.patch.object(tokens, "_read_env_val", side_effect=fake_read), \
+             mock.patch.object(tokens.urllib.request, "urlopen", return_value=_Resp({"error": {"message": "Invalid OAuth access token"}})):
+            res = tokens.test_token("farah_whatsapp")
+
+        self.assertFalse(res["ok"])
+        self.assertTrue(tokens.is_failure(res))
+        self.assertIn("Invalid OAuth access token", res["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

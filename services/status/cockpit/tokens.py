@@ -7,6 +7,7 @@ import json
 import os
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -254,6 +255,15 @@ TOKEN_DEFS = [
         "kind": "hass",
         "endpoint": "http://192.168.1.11:8123/api/",
     },
+    {
+        "id": "farah_whatsapp",
+        "service": "Farah WhatsApp",
+        "name": "WhatsApp Cloud API Token",
+        "variable": "WHATSAPP_ACCESS_TOKEN",
+        "env_path": "farah/whatsapp.env",
+        "description": "Permanent system-user token for the Farah school WhatsApp Cloud API",
+        "kind": "whatsapp",
+    },
 ]
 
 
@@ -403,6 +413,16 @@ def _meili_url(_target: dict[str, Any]) -> str:
     return f"http://{out or '127.0.0.1'}:7700/keys?limit=1"  # /health needs no key
 
 
+def _whatsapp_url(target: dict[str, Any]) -> str:
+    phone_id = _read_env_val(target["env_path"], "WHATSAPP_PHONE_NUMBER_ID").strip()
+    if not phone_id:
+        raise ValueError("WHATSAPP_PHONE_NUMBER_ID not set in .env")
+    return (
+        f"https://graph.facebook.com/v21.0/{urllib.parse.quote(phone_id, safe='')}"
+        "?fields=verified_name,display_phone_number,quality_rating"
+    )
+
+
 # -- Success predicate + message builder, per kind --------------------------
 # Each evaluate(body, response, now) returns the result dict's ok/status/badge/message.
 
@@ -475,6 +495,24 @@ def _eval_github(body, response, _now):
         scope_str = f"Scopes: {scopes}" if scopes else "Fine-grained token"
         return {"ok": True, "status": "active", "badge": "Active", "message": f"User: {body.get('login')} | {scope_str}"}
     return {"ok": False, "status": "error", "badge": "Rejected", "message": "GitHub rejected the token"}
+
+
+def _eval_whatsapp(body, _response, _now):
+    if "error" in body:
+        err = body["error"]
+        msg = err.get("message") if isinstance(err, dict) else str(err)
+        return {"ok": False, "status": "error", "badge": "Rejected", "message": msg or "Graph API error"}
+    if any(k in body for k in ("verified_name", "display_phone_number", "quality_rating", "id")):
+        name = body.get("verified_name") or "(unverified)"
+        number = body.get("display_phone_number") or "(none)"
+        rating = body.get("quality_rating") or "(unknown)"
+        return {
+            "ok": True,
+            "status": "active",
+            "badge": "Active",
+            "message": f"{name} ({number}) | Quality: {rating}",
+        }
+    return {"ok": False, "status": "error", "badge": "Rejected", "message": "Unexpected Graph API response"}
 
 
 # -- The kind table: one entry per kind, no if/elif dispatch ----------------
@@ -554,6 +592,12 @@ KIND_DEFS: dict[str, dict[str, Any]] = {
             "message": "Dashboard answered without requiring credentials",
         },
     },
+    "whatsapp": {
+        "dynamic_url": _whatsapp_url,
+        "headers": _hdr_bearer,
+        "timeout": 5,
+        "evaluate": _eval_whatsapp,
+    },
 }
 
 
@@ -595,7 +639,6 @@ def test_token(token_id: str) -> dict[str, Any]:
         return res
 
     kind_def = KIND_DEFS[target["kind"]]
-    url = _url_for(target, kind_def)
     headers = kind_def["headers"](val)
     data = kind_def.get("data")
     timeout = kind_def.get("timeout", 5)
@@ -608,6 +651,7 @@ def test_token(token_id: str) -> dict[str, Any]:
         urllib.request.install_opener(urllib.request.build_opener(_NoRedirectHandler))
 
     try:
+        url = _url_for(target, kind_def)
         req = urllib.request.Request(url, data=data, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout) as response:
             raw = response.read()
