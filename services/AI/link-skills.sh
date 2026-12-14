@@ -41,7 +41,7 @@ if [[ -d "${HOME}/.claude" ]]; then
     echo "Linked MCP config to ${HOME}/.claude/mcp.json"
   fi
 
-  for rule_file in CLAUDE.md AGENTS.md; do
+  for rule_file in CLAUDE.md AGENTS.md settings.json; do
     if [[ -f "${RULES_DIR}/${rule_file}" ]]; then
       ln -sfn "${RULES_DIR}/${rule_file}" "${HOME}/.claude/${rule_file}"
       echo "Linked global rules to ${HOME}/.claude/${rule_file}"
