@@ -98,17 +98,6 @@ const ICONS = {
     <path d="M13.9 4.6A6.8 6.8 0 0 1 8 14.8h-.4l2.9-5A3.4 3.4 0 0 0 8 4.6z" fill="#34A853"/>
     <circle cx="8" cy="8" r="2.9" fill="#fff"/><circle cx="8" cy="8" r="2.2" fill="#4285F4"/>
     </svg>`,
-  // Hermes: the messenger, so the thing a message flies as.
-  hermes: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
-    <path d="M14.6 1.6 1.4 6.9l4.4 1.9z" fill="#D4A017"/>
-    <path d="M14.6 1.6 5.8 8.8l.6 5.1 2.4-3.4z" fill="#A87C11"/></svg>`,
-  // OpenHands: an agent that drives a computer for you.
-  openhands: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
-    <path d="M8 1.4v2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-    <rect x="2.1" y="3.6" width="11.8" height="9.4" rx="2.6" fill="none" stroke="currentColor"
-      stroke-width="1.3"/>
-    <circle cx="5.8" cy="8.3" r="1.15" fill="currentColor"/>
-    <circle cx="10.2" cy="8.3" r="1.15" fill="currentColor"/></svg>`,
   // A protocol bridge (ACP, MCP): two links of a chain.
   bridge: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
     <path d="M6.6 9.4a2.8 2.8 0 0 1 0-3.9l2-2a2.8 2.8 0 0 1 3.9 3.9l-.9.9" fill="none"
@@ -158,8 +147,6 @@ Object.assign(ICONS, {
   "karakeep-meilisearch": ICONS.meilisearch,
   "karakeep-chrome": ICONS.chrome,
   "raspberry-pi": ICONS.raspberry,
-  "hermes-ai": ICONS.hermes,
-  "openhands-ai": ICONS.openhands,
   "arr-mcp-backend": ICONS.bridge,
   "ai-job-search": ICONS.briefcase,
   "homelab-cockpit": ICONS.cockpit,

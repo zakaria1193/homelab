@@ -9,7 +9,7 @@ Every group renders the same way:
 
 ```
 AI                                    4 up
-  [ ● pjm ] [ ● hermes-ai WAN ] [ ● openhands-ai WAN ] …
+  [ ● pjm ] [ ● arr-mcp-backend WAN ] [ ● aicli-ai WAN ] …
   ▸ 4 services · logs & shells                                   ← folded by default
 ```
 
@@ -655,8 +655,7 @@ as the `[homelab cockpit]` entry going bad, like any other unit).
 
 - **What it checks.** Every `services.conf` entry except `type = shell`
   launchers (never probed) and anything carrying `notify = 0` in its section —
-  silence a noisy or expected-flaky entry with that key. `hermes-ai` and
-  `openhands-ai` are set that way today. The `[health-notify]` card is left
+  silence a noisy or expected-flaky entry with that key. The `[health-notify]` card is left
   out too: it watches the notifier's own log, so it goes amber exactly when a
   message cannot reach Slack. A unit that is down while `disabled` or
   `masked` was stopped on purpose (the cockpit's enable toggle, `make stop`)
@@ -781,8 +780,6 @@ connect them is in
 | `pjm.zakariafadli.com` | `http://192.168.1.10:8400` | `pjm` |
 | `playwright.zakariafadli.com` | `http://192.168.1.10:9012` | `playwright-mcp` (group `AI`) - behind Access, MCP OAuth |
 | `arr-mcp.zakariafadli.com` | `http://192.168.1.10:10938` | `arr-mcp-backend` (group `Media`) - behind Access, MCP OAuth |
-| `ai.zakariafadli.com` | `http://192.168.1.10:3030` | `openhands-ai` |
-| `hermes.zakariafadli.com` | `http://192.168.1.10:8100` | `hermes-ai` |
 | `chloejobs.zakariafadli.com` | `http://192.168.1.10:8200` | `ai-job-search` |
 | `media.zakariafadli.com` | `http://192.168.1.10:8096` | `jellyfin` |
 | `sonarr.zakariafadli.com` | `http://192.168.1.10:8989` | `sonarr` |

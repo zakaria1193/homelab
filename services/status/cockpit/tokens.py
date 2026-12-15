@@ -236,16 +236,6 @@ TOKEN_DEFS = [
         "endpoint": "http://127.0.0.1:8500/v1/models",
     },
     {
-        "id": "hermes_dashboard",
-        "service": "Hermes",
-        "name": "Dashboard Basic Auth",
-        "variable": "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH",
-        "env_path": "services/AI/hermesAI/.env",
-        "description": "Basic auth guarding the Hermes dashboard when bound to 0.0.0.0",
-        "kind": "hermes_auth",
-        "endpoint": "http://127.0.0.1:8100/",
-    },
-    {
         "id": "hass_token",
         "service": "Home Assistant",
         "name": "Long-Lived Access Token",
@@ -575,23 +565,6 @@ KIND_DEFS: dict[str, dict[str, Any]] = {
         "timeout": 4,
         "evaluate": _eval_ai_endpoint,
     },
-    # The dashboard answers with the hash's username/password, which this
-    # check never holds - only that a credential is actually required: an
-    # unauthenticated GET must not reach the dashboard content. hermes-agent
-    # enforces this with a 302 redirect to /login, not a 401, so redirects
-    # are not followed (an unauthenticated request that gets the real
-    # content, 200, is the failure) and both a redirect and a plain 401
-    # count as enforced.
-    "hermes_auth": {
-        "headers": _hdr_none,
-        "timeout": 4,
-        "no_redirect": True,
-        "expect_status": {401, 301, 302, 303, 307, 308},
-        "evaluate": lambda body, response, now: {
-            "ok": False, "status": "error", "badge": "No auth",
-            "message": "Dashboard answered without requiring credentials",
-        },
-    },
     "whatsapp": {
         "dynamic_url": _whatsapp_url,
         "headers": _hdr_bearer,
@@ -603,7 +576,7 @@ KIND_DEFS: dict[str, dict[str, Any]] = {
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Lets a 3xx reach HTTPError instead of being followed, so a check that
-    cares whether a redirect happened at all (hermes_auth) can see it."""
+    cares whether a redirect happened at all can see it."""
 
     def redirect_request(self, *args, **kwargs):
         return None

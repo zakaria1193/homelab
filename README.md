@@ -12,8 +12,8 @@ running thing is listed on one page: the **cockpit** (`services/status`).
 
 - **Cockpit** (`services/status`): one page with every service, quick links,
   terminals and Slack health alerts.
-- **AI services** (`services/AI`): pjm, aicli, Hermes, OpenHands, the AI job
-  search, arr-mcp, Playwright MCP, and Claude/Antigravity Remote Control.
+- **AI services** (`services/AI`): pjm, aicli, the AI job search, arr-mcp,
+  Playwright MCP, and Claude/Antigravity Remote Control.
   Native systemd units; `make -C services/AI summary` shows them all.
 - **Media** (`services/media`, Docker Compose): Jellyfin, Sonarr, Radarr,
   Chaptarr, Prowlarr, Transmission. `services/media-autopilot` keeps the

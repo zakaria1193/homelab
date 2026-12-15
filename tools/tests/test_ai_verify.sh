@@ -75,10 +75,10 @@ run 0 "all units active, stacks running -> OK"
 # underlying command's own exit status - only "zero or not" survives through
 # it, which is all `make upgrade`'s caller (this test, or `make test`) needs.
 run 2 "an enabled unit failed -> FAIL, unit named" \
-	STATE_hermes_ai=failed SUB_hermes_ai=failed ENABLED_hermes_ai=enabled
+	STATE_ai_job_search=failed SUB_ai_job_search=failed ENABLED_ai_job_search=enabled
 case "$last_out" in
-*"hermes-ai"*) pass "failed unit is named" ;;
-*) fail "expected hermes-ai to be named, got:"$'\n'"$last_out" ;;
+*"ai-job-search"*) pass "failed unit is named" ;;
+*) fail "expected ai-job-search to be named, got:"$'\n'"$last_out" ;;
 esac
 
 run 0 "a disabled unit that is down -> SKIP" \

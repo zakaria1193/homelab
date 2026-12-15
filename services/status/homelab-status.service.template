@@ -12,7 +12,7 @@ Type=simple
 WorkingDirectory={{CURR_DIR}}
 Environment="PATH={{PATH_VAL}}"
 # Needed so `systemctl --user` and `journalctl --user` probes can reach the
-# user session bus (openhands-ai runs in user scope).
+# user session bus (AI services fall back to user scope without passwordless sudo).
 Environment="XDG_RUNTIME_DIR={{RUNTIME_DIR}}"
 Environment="STATUS_HOST={{STATUS_HOST}}"
 Environment="STATUS_PORT={{STATUS_PORT}}"

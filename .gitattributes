@@ -6,8 +6,6 @@ services/status/.env filter=git-crypt diff=git-crypt
 services/AI/mcp_config.json filter=git-crypt diff=git-crypt
 tools/slack_webhooks.csv filter=git-crypt diff=git-crypt
 services/AI/arrMcpAI/.env filter=git-crypt diff=git-crypt
-services/AI/hermesAI/.env filter=git-crypt diff=git-crypt
-services/AI/openhandsAI/.env filter=git-crypt diff=git-crypt
 services/AI/playwrightMcpAI/.env filter=git-crypt diff=git-crypt
 services/AI/antigravityRcAI/.env filter=git-crypt diff=git-crypt
 services/AI/claudeRcAI/.env filter=git-crypt diff=git-crypt

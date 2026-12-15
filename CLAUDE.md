@@ -13,7 +13,7 @@ standards those services are written to.
 - **Self-Contained & Reproducible Service Makefiles** (`make install`,
   `make start`, `make status`, `make logs`, `make upgrade`, `make stop`).
 - **Full Visual Web UI Standard**: `make start` must launch the real web
-  frontend (e.g. `npx @openhands/agent-canvas`), not a headless API binary.
+  frontend, not a headless API binary.
 - **Native systemd, not Docker**, unless the service already ships as a
   compose stack (`services/media`, `services/karakeep`).
 - **Systemd User Service Fallback**: fall back to `systemctl --user` when
@@ -59,7 +59,7 @@ services/status/              THE COCKPIT - start here (port 8300)
 services/AI/                  natively-installed AI daemons, one dir each
   Makefile                      `make status|summary|upgrade` across all of them
   pjmAI/                        pjm project manager (code in ~/my_repos/pjm)
-  hermesAI/  openhandsAI/  arrMcpAI/  playwrightMcpAI/  aiJobSearchAI/
+  arrMcpAI/  playwrightMcpAI/  aiJobSearchAI/
   claudeRcAI/                   Claude Remote Control, one instance per workspace
   antigravityRcAI/              Antigravity Remote Control, one daemon per machine
   aicliAI/                      aicli - one place every caller reaches claude/agy
@@ -252,8 +252,6 @@ exist (AGENTS.md §6).
 |---|---|---|---|---|---|
 | Cockpit | `services/status` | `homelab-status` | 8300 | `homelab.` | `STATUS_USER`/`STATUS_PASSWORD` (committed, git-crypt) |
 | pjm | `services/AI/pjmAI` *(code in `~/my_repos/pjm`)* | `pjm` | 8400 | — *(`pjm.` once the tunnel route exists)* | `PJM_SLACK_*` (committed, git-crypt) |
-| Hermes | `services/AI/hermesAI` | `hermes-ai` | 8100 | `hermes.` | `HERMES_DASHBOARD_BASIC_AUTH_*` |
-| OpenHands | `services/AI/openhandsAI` | `openhands-ai` | 3030 | `ai.` | `LLM_MODEL` |
 | AI job search | `services/AI/aiJobSearchAI` *(code in `~/my_repos/ai-job-search`)* | `ai-job-search` | 8200 | `chloejobs.` | see its README |
 | arr-mcp | `services/AI/arrMcpAI` | `arr-mcp-backend` | 10938 | `arr-mcp.` *(Access, MCP OAuth)* | `*_API_KEY` for each *arr |
 | Playwright MCP | `services/AI/playwrightMcpAI` | `playwright-mcp` | 9012 | `playwright.` *(Access, MCP OAuth)* | none |
@@ -286,7 +284,7 @@ exist (AGENTS.md §6).
   OAuth): how to connect claude.ai or Claude Code to them is in
   [services/cloudflare/REMOTE_MCP.md](services/cloudflare/REMOTE_MCP.md).
 - **Upgrade everything AI**: `make -C services/AI upgrade` (also the weekly cron).
-  It upgrades the AI services (hermes, openhands, ai-job-search, arrmcp,
+  It upgrades the AI services (ai-job-search, arrmcp,
   playwright-mcp, claude-rc, antigravity-rc, aicli, pjm), then the `media`/`karakeep`
   Docker stacks (each stack stopped on purpose is skipped, not restarted),
   records every sub-upgrade's exit status, and ends by calling

@@ -14,7 +14,7 @@ This document defines mandatory guidelines and standards for creating, managing,
 
 > [!IMPORTANT]
 > **Full Visual Web UI Deployment Standard**:
-> - When deploying services that provide a web interface (such as OpenHands), agents MUST verify whether the service package requires a full web stack launcher (e.g., `npx @openhands/agent-canvas`) versus a headless API-only server (e.g., `agent-server`).
+> - When deploying services that provide a web interface, agents MUST verify whether the service package requires a full web stack launcher versus a headless API-only server.
 > - Service `Makefile` targets MUST launch the complete visual frontend stack by default so accessing `http://<host>:<port>/` in a web browser renders the visual application interface rather than a raw JSON API status payload.
 
 > [!TIP]
@@ -23,7 +23,7 @@ This document defines mandatory guidelines and standards for creating, managing,
 
 
 
-Every service directory under `services/` (e.g., `services/AI/arrMcpAI`, `services/AI/hermesAI`, `services/AI/pjmAI`) MUST be 100% self-contained and reproducible on a fresh machine.
+Every service directory under `services/` (e.g., `services/AI/arrMcpAI`, `services/AI/playwrightMcpAI`, `services/AI/pjmAI`) MUST be 100% self-contained and reproducible on a fresh machine.
 
 ### Required Files in Every Service Directory:
 - **`Makefile`**: Standard automation script for installation, setup, systemd management, and logging.
@@ -87,7 +87,7 @@ To ensure 100% compatibility with Cloudflare Tunnels:
 3. **Allowed Hostnames & CORS**:
    - Services must allow reverse-proxy hostnames and IP addresses configured via `.env` or Makefile options (e.g., `HOSTS="192.168.1.10 my-service.domain.com"`).
 4. **Authentication & Security**:
-   - Exposed web interfaces (such as dashboards) MUST support basic authentication or token authentication (`HERMES_DASHBOARD_BASIC_AUTH_...`) when accessible via Cloudflare Tunnels.
+   - Exposed web interfaces (such as dashboards) MUST support basic authentication or token authentication (e.g. `STATUS_USER`/`STATUS_PASSWORD`) when accessible via Cloudflare Tunnels.
 5. **Tunnel Hosting & Home Assistant**:
    - `cloudflared` ingress tunnels are hosted and managed as **Home Assistant apps / add-ons** on the network gateway (Raspberry Pi 4) — no local daemon or tunnel code lives in this repository.
 6. **Token Creation Policy (Opus-Level Agents Only)**:

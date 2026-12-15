@@ -1,7 +1,7 @@
 # Homelab AI Services Master Makefile
 # Coordinates status and upgrading for all AI services
 
-.PHONY: help status summary verify print-units test install install-skills upgrade upgrade-hermes upgrade-openhands upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-claude-rc upgrade-antigravity-rc upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep upgrade-docker test-tokens test-tokens-notify
+.PHONY: help status summary verify print-units test install install-skills upgrade upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-claude-rc upgrade-antigravity-rc upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep upgrade-docker test-tokens test-tokens-notify
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../..)
 AI_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
@@ -28,8 +28,6 @@ help:
 	@echo "  make install-skills  - Link shared AI skills, global rules, and MCP config to installed agents (~/.claude, ~/.gemini, etc.)"
 
 LINK_SKILLS_SH ?= ./link-skills.sh
-# Active AI services installed by `make install` (hermesAI and openhandsAI are
-# decommissioned and omitted, matching UPGRADE_TARGETS).
 INSTALL_DIRS ?= aicliAI aiJobSearchAI arrMcpAI playwrightMcpAI claudeRcAI antigravityRcAI pjmAI
 
 install-skills:
@@ -72,7 +70,7 @@ install: install-skills
 # instances included, pjm (code lives in ../../../pjm) included. A new AI
 # service joins this list and adds its own `print-units` target; nothing else
 # here needs to change.
-AI_SERVICE_DIRS = hermesAI openhandsAI aiJobSearchAI arrMcpAI playwrightMcpAI claudeRcAI antigravityRcAI aicliAI pjmAI
+AI_SERVICE_DIRS = aiJobSearchAI arrMcpAI playwrightMcpAI claudeRcAI antigravityRcAI aicliAI pjmAI
 # `dir:unit` pairs, one per line, flattened to a space-separated list by
 # `$(shell ...)`. A directory with no Makefile (e.g. a submodule that is not
 # checked out) and a Makefile whose `print-units` prints nothing both come out
@@ -234,7 +232,6 @@ verify:
 # runs its tests and restarts the pjm unit, under whatever agent run is going
 # on at the time - the owner's choice, since pjm is also checked by summary,
 # verify, status and print-units like every other service.
-# Note: hermesAI and openhandsAI are decommissioned and omitted from UPGRADE_TARGETS.
 # upgrade-claude-rc (`claude update`) and upgrade-antigravity-rc (`agy update`) are
 # left out too (2026-11-14): they pull whatever the vendor ships that day, and this
 # runs unattended. Run them by hand when you want a new CLI. The media, karakeep and
@@ -321,18 +318,6 @@ test-tokens-notify:
 test:
 	@bash tests/run.sh
 	@for t in $(ROOT)/services/AI/tests/test_*.py; do python3 "$$t" || exit 1; done
-
-upgrade-hermes:
-	@echo "------------------------------------------"
-	@echo "=== Upgrading Hermes AI ==="
-	@echo "------------------------------------------"
-	@$(MAKE) -C hermesAI upgrade
-
-upgrade-openhands:
-	@echo "------------------------------------------"
-	@echo "=== Upgrading OpenHands AI ==="
-	@echo "------------------------------------------"
-	@$(MAKE) -C openhandsAI upgrade
 
 upgrade-ai-job-search:
 	@echo "------------------------------------------"
