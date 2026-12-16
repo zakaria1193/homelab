@@ -1,0 +1,10 @@
+# Tracked, but git-crypt-encrypted (see /.gitattributes)
+!.env
+
+# Nightly database dumps and backup status log
+backups/
+backup.log
+
+# Rendered systemd units
+*.service
+*.timer
