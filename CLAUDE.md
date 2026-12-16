@@ -76,6 +76,8 @@ services/media/               docker compose: jellyfin, sonarr, radarr, chaptarr
                                 `make -C services/media start|status|upgrade|verify`
 services/karakeep/            docker compose: karakeep + meilisearch + chrome
                                 `make -C services/karakeep start|status|upgrade|verify`
+services/matomo/              docker compose: matomo + mariadb (multi-site web analytics)
+                                `make -C services/matomo start|status|upgrade|verify|backup`
 ```
 
 ## 4. Bootstrapping a fresh machine
@@ -216,8 +218,8 @@ Cloudflare tokens and DNS: use the API with the token-creation token
 0 4 * * 0 make -C ~/my_repos/homelab/services/AI upgrade >> ~/my_repos/homelab/services/AI/upgrade.log 2>&1
 ```
 
-The weekly run upgrades the AI services one at a time, then the two Docker
-compose stacks (`services/media`, `services/karakeep` — pulled through
+The weekly run upgrades the AI services one at a time, then the Docker
+compose stacks (`services/media`, `services/karakeep`, `services/matomo` — pulled through
 `tools/compose-upgrade.sh`, which skips a stack stopped on purpose and leaves
 a failed pull's old containers running rather than calling `up -d` on top of
 it; pinned tags such as `meilisearch:v1.13.3` never move), checks both the
@@ -262,6 +264,7 @@ exist (AGENTS.md §6).
 | Sonarr / Radarr / Chaptarr / Prowlarr | `services/media` | same names | 8989 / 7878 / 8789 / 9696 | `sonarr.` etc. | — |
 | Transmission | `services/media` | `transmission` | 9091 | — | — |
 | Karakeep | `services/karakeep` | `karakeep-web-1` (+ `-meilisearch-1`, `-chrome-1`) | 3000 | `keep.` | see its compose file |
+| Matomo | `services/matomo` | `matomo-web-1` (+ `-db-1`) | 8600 | `stats.` *(Access; `/matomo.js` & `/matomo.php` bypassed)* | DB + super-user creds (committed, git-crypt) |
 | Home Assistant | *(on the Pi)* | — | 8123 | `hass.` | — |
 
 ## 6. Day-2 operations
@@ -285,7 +288,7 @@ exist (AGENTS.md §6).
   [services/cloudflare/REMOTE_MCP.md](services/cloudflare/REMOTE_MCP.md).
 - **Upgrade everything AI**: `make -C services/AI upgrade` (also the weekly cron).
   It upgrades the AI services (ai-job-search, arrmcp,
-  playwright-mcp, claude-rc, antigravity-rc, aicli, pjm), then the `media`/`karakeep`
+  playwright-mcp, claude-rc, antigravity-rc, aicli, pjm), then the `media`/`karakeep`/`matomo`
   Docker stacks (each stack stopped on purpose is skipped, not restarted),
   records every sub-upgrade's exit status, and ends by calling
   `make -C services/AI verify AUTO_HEAL=1 PRUNE=1`, which asserts every
@@ -310,7 +313,7 @@ exist (AGENTS.md §6).
   It only looks: agy healing, the Slack alert and the image prune run only in
   `make upgrade` (`verify AUTO_HEAL=1 PRUNE=1`). Units and stacks that are
   absent or deliberately disabled are skipped. For one stack alone:
-  `make -C services/media verify` / `make -C services/karakeep verify`.
+  `make -C services/media verify` / `make -C services/karakeep verify` / `make -C services/matomo verify`.
 - **After editing `services.conf`**: `make -C services/status upgrade` — it
   validates the config with a probe sweep before restarting the daemon.
 - **Claude sessions**: `/claude-rc` on the cockpit for start/stop/restart/create,
