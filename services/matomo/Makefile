@@ -52,7 +52,7 @@ env-setup:
 
 install: env-setup
 	@if [ -z "$(DOCKER)" ]; then echo "Error: docker not found on PATH."; exit 1; fi
-	@$(DOCKER) compose version >/dev/null || { echo "Error: 'docker compose' plugin not available."; exit 1; fi
+	@$(DOCKER) compose version >/dev/null || { echo "Error: 'docker compose' plugin not available."; exit 1; }
 	@command -v mariadb-dump >/dev/null 2>&1 || true
 	@$(COMPOSE) config -q
 	@$(COMPOSE) pull
