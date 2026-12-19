@@ -6,16 +6,11 @@ through OAuth, and Cloudflare is the OAuth server.
 
 | Server | Public URL | Transport | LAN origin | Access app |
 |---|---|---|---|---|
+| pjm | `https://pjm-mcp.zakariafadli.com/mcp` | Streamable HTTP | `http://192.168.1.10:8400/mcp` | `pjm MCP` |
 | arr-mcp | `https://arr-mcp.zakariafadli.com/mcp` | SSE | `http://192.168.1.10:10938/mcp` | `arr-mcp MCP` |
-| Playwright MCP (headless) | `https://playwright.zakariafadli.com/mcp` | Streamable HTTP | `http://192.168.1.10:9012/mcp` | `playwright MCP` |
 
-The headful Playwright instance (`:9013`) is **not** published.
-
-**Playwright is offline since 2026-11-14.** Both Playwright instances now listen
-on `127.0.0.1` only (they expose an RCE-equivalent tool), so the gateway's
-tunnel can no longer reach `192.168.1.10:9012` and
-`https://playwright.zakariafadli.com/mcp` answers `502`. To publish it again,
-run `cloudflared` on the dell itself with origin `http://127.0.0.1:9012`.
+Playwright MCP (`:9012` headless and `:9013` headful) is **local-only** (bound to
+`127.0.0.1` because it exposes `browser_run_code_unsafe`) and is not published.
 
 ## How it works
 
@@ -39,21 +34,20 @@ Do this once. The connector then works in every Claude app on your account.
 4. Click **Connect**. A Cloudflare Access page opens.
 5. Sign in with the allowed email (Access sends a one-time code to it).
 6. Approve. The connector shows as connected.
-7. Repeat with name `playwright` and URL
-   `https://playwright.zakariafadli.com/mcp`.
+7. Repeat with name `pjm` (`https://pjm-mcp.zakariafadli.com/mcp`).
 
 In a chat, turn the connector on from the tools menu if it is off.
 
 ## Connect from Claude Code (a machine off the LAN)
 
 On the dell itself, keep using the local URLs (`claude mcp list` shows
-`http://127.0.0.1:10938/mcp` and `:9012`). They need no sign-in.
+`http://127.0.0.1:8400/mcp` and `:10938`). They need no sign-in.
 
 On any other machine:
 
 ```bash
-claude mcp add --scope user --transport sse  arr-mcp-remote    https://arr-mcp.zakariafadli.com/mcp
-claude mcp add --scope user --transport http playwright-remote https://playwright.zakariafadli.com/mcp
+claude mcp add --scope user --transport http pjm-remote     https://pjm-mcp.zakariafadli.com/mcp
+claude mcp add --scope user --transport sse  arr-mcp-remote https://arr-mcp.zakariafadli.com/mcp
 ```
 
 Then start `claude`, run `/mcp`, pick each server and choose **Authenticate**.
@@ -61,7 +55,7 @@ A browser opens on the Access sign-in page. After sign-in, `/mcp` shows them
 as connected.
 
 The claude.ai connectors from the section above also show up in Claude Code
-as `claude.ai arr-mcp` and `claude.ai playwright`. If you set those up, you do
+as `claude.ai pjm` and `claude.ai arr-mcp`. If you set those up, you do
 not need the `claude mcp add` lines.
 
 Note: arr-mcp speaks SSE, so a `--transport http` entry for it fails with
@@ -70,20 +64,20 @@ Note: arr-mcp speaks SSE, so a `--transport http` entry for it fails with
 ## Check that it works
 
 ```bash
-# Both should print 401 - Access is in front and asking for a token.
+# Should print 401 - Access is in front and asking for a token.
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://pjm-mcp.zakariafadli.com/mcp
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://arr-mcp.zakariafadli.com/mcp
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://playwright.zakariafadli.com/mcp
 
-# Both should print JSON whose issuer is https://zfadli.cloudflareaccess.com
+# Should print JSON whose issuer is https://zfadli.cloudflareaccess.com
+curl -s https://pjm-mcp.zakariafadli.com/.well-known/oauth-authorization-server
 curl -s https://arr-mcp.zakariafadli.com/.well-known/oauth-authorization-server
-curl -s https://playwright.zakariafadli.com/.well-known/oauth-authorization-server
 ```
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Connect fails with a `502`/`530` | The service on the dell is down, or the tunnel is | `make -C services/AI/arrMcpAI status` / `make -C services/AI/playwrightMcpAI status`; check the `cloudflared` add-on on the Pi |
+| Connect fails with a `502`/`530` | The service on the dell is down, or the tunnel is | `make -C services/AI/pjmAI status` / `make -C services/AI/arrMcpAI status`; check the `cloudflared` add-on on the Pi |
 | Sign-in page says you are not allowed | Wrong email | Use the email in the Access policy (Zero Trust → Access → Applications → the app → Policies) |
 | It worked, then tools stop loading | Token expired | claude.ai: Settings → Connectors → disconnect and connect again. Claude Code: `/mcp` → the server → re-authenticate |
 | arr-mcp tools load but every call fails | An *arr API key is wrong | `make -C services/AI/arrMcpAI test-tokens` |
@@ -95,5 +89,3 @@ curl -s https://playwright.zakariafadli.com/.well-known/oauth-authorization-serv
   (see [README.md](README.md)). It only works from the home IP.
 - Routes are listed in `services/status/README.md` → *Published routes*. The
   `remote =` values in `services/status/services.conf` must match.
-- Anyone who passes Access can drive the Playwright browser, so keep the
-  policy to the owner's email only.

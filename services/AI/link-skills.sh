@@ -59,6 +59,16 @@ if [[ -d "${HOME}/.gemini" ]]; then
     ln -sfn "${RULES_DIR}/GEMINI.md" "${HOME}/.gemini/GEMINI.md"
     echo "Linked global rules to ${HOME}/.gemini/GEMINI.md"
   fi
+
+  if [[ -f "${MCP_CONFIG}" ]]; then
+    mkdir -p "${HOME}/.gemini/config"
+    ln -sfn "${MCP_CONFIG}" "${HOME}/.gemini/config/mcp_config.json"
+    echo "Linked MCP config to ${HOME}/.gemini/config/mcp_config.json"
+    if [[ -d "${HOME}/.gemini/antigravity" ]]; then
+      ln -sfn "${MCP_CONFIG}" "${HOME}/.gemini/antigravity/mcp_config.json"
+      echo "Linked MCP config to ${HOME}/.gemini/antigravity/mcp_config.json"
+    fi
+  fi
 else
   echo "Skipping Antigravity (~/.gemini not found)"
 fi

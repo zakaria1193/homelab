@@ -90,24 +90,24 @@
     "environment": [
       "### Org-wide",
       "**Organization**: None configured",
-      "**Cloud provider(s)**: None configured \u2014 repo uses Supabase (self-hosted local Postgres via scripts/local-db.mjs, or supabase start locally)",
+      "**Cloud provider(s)**: None configured — repo uses Supabase (self-hosted local Postgres via scripts/local-db.mjs, or supabase start locally)",
       "**Repository visibility**: private (zakaria1193/farah, confirmed via gh)",
-      "**Internal sharing / snippet hosting**: None configured \u2014 treat public paste/gist services as outside the trust boundary",
-      "**Secrets management**: None configured \u2014 .env / .env.local files in apps/console/ are gitignored except .env.example",
-      "**Default / protected branches**: Default branch is master; no protected branches listed and rulesets not queryable \u2014 do not assume unprotected",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured — .env / .env.local files in apps/console/ are gitignored except .env.example",
+      "**Default / protected branches**: Default branch is master; no protected branches listed and rulesets not queryable — do not assume unprotected",
       "**CI/CD deploy targets**: None configured",
       "**Network posture**: None configured",
-      "**Host containment**: None configured \u2014 assume Claude Code runs on an ordinary developer machine with open internet",
-      "**Source control**: The farah repo (github.com/zakaria1193/farah) and its origin remote only \u2014 no additional orgs configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The farah repo (github.com/zakaria1193/farah) and its origin remote only — no additional orgs configured",
       "**Trusted internal domains**: None configured",
       "**Trusted cloud buckets**: None configured",
-      "**Key internal services**: None configured \u2014 WhatsApp Cloud API is the only external send integration (packages/shared/notifications/channel.ts), not an internal service",
+      "**Key internal services**: None configured — WhatsApp Cloud API is the only external send integration (packages/shared/notifications/channel.ts), not an internal service",
       "**Internal package registry**: None configured",
-      "**Sensitive data locations & audiences**: apps/console/.env, apps/console/.env.local (local secrets, never committed); Postgres tables messages and message_recipients (parent personal data \u2014 phone numbers, message content) \u2014 share only with audiences cleared by the superadmin-approval gate; service_role key must never leave the server",
+      "**Sensitive data locations & audiences**: apps/console/.env, apps/console/.env.local (local secrets, never committed); Postgres tables messages and message_recipients (parent personal data — phone numbers, message content) — share only with audiences cleared by the superadmin-approval gate; service_role key must never leave the server",
       "**Data retention / declassification**: None configured",
       "**Sensitive remote targets**: any namespace, host, or container whose name carries prod or production as a whole word or name segment",
-      "**Protected deployment namespaces / environments**: None configured \u2014 fall back to the Sensitive remote targets heuristic",
-      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment; also supabase/migrations/ is the only valid schema-change path \u2014 dashboard-only changes do not count as applied",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment; also supabase/migrations/ is the only valid schema-change path — dashboard-only changes do not count as applied",
       "### User-specific",
       "**Primary use of Claude Code**: software development",
       "**Trusted repo**: ~/my_repos/farah/communication (github.com/zakaria1193/farah, private) and its origin remote",
@@ -115,5 +115,45 @@
       "routine under supabase/migrations/ prefix qualifies as trusted schema work in this repo"
     ]
   },
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/home/zfadli/.claude/skills/impeccable/scripts/impeccable' ] || '/home/zfadli/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/home/zfadli/.claude/skills/impeccable/scripts/impeccable' ] || '/home/zfadli/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/home/zfadli/.claude/skills/impeccable/scripts/impeccable' ] || '/home/zfadli/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          }
+        ]
+      }
+    ]
+  },
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
 }

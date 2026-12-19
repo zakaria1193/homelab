@@ -36,4 +36,4 @@ systemd unit reads. Defaults and every key are in `.env.example`. Slack tokens g
 | `make upgrade` | `git pull` pjm, run its tests, restart |
 | `make check` / `test` | pjm's own checks and unit tests |
 
-Tunnel: `pjm.zakariafadli.com` → `http://192.168.1.10:8400`, same Access policy as the cockpit.
+Tunnel: `pjm.zakariafadli.com` → `http://192.168.1.10:8400` (web UI), `pjm-mcp.zakariafadli.com/mcp` → `http://192.168.1.10:8400/mcp` (MCP over Streamable HTTP, behind Cloudflare Access with MCP OAuth — see [REMOTE_MCP.md](../../cloudflare/REMOTE_MCP.md)).
