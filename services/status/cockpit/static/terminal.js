@@ -6,6 +6,7 @@ const where = cfg.where || "";
 let activeCmd = cfg.cmd || "";
 const pageTitle = cfg.title || "";
 const pageTitleEl = document.getElementById("pageTitle");
+const copyTmuxBtn = document.getElementById("copyTmuxBtn");
 const directRenameBtn = document.getElementById("directRenameBtn");
 const directKillBtn = document.getElementById("directKillBtn");
 const tmuxBarEl = document.getElementById("tmuxBar");
@@ -36,6 +37,7 @@ const copyPaneRefreshBtn = document.getElementById("copyPaneRefreshBtn");
 const copyPaneAllBtn = document.getElementById("copyPaneAllBtn");
 
 let copyToastTimer = null;
+let copyTmuxLabelTimer = null;
 function showCopyToast(msg) {
   if (!copyToast) return;
   copyToast.textContent = msg;
@@ -70,6 +72,38 @@ async function copyTextToClipboard(text, label) {
   } catch (_) {}
   showCopyToast("Copy failed (browser blocked clipboard)");
   return false;
+}
+
+function getTmuxAttachCommand() {
+  const targetSession = currentTmuxSession || currentSessionParam;
+  return targetSession ? `tmux attach -t ${targetSession}` : "";
+}
+
+function updateCopyTmuxButton() {
+  if (!copyTmuxBtn) return;
+  const cmd = getTmuxAttachCommand();
+  copyTmuxBtn.style.display = cmd ? "" : "none";
+  copyTmuxBtn.title = cmd ? `Copy: ${cmd}` : "No active tmux session";
+}
+
+updateCopyTmuxButton();
+
+if (copyTmuxBtn) {
+  copyTmuxBtn.addEventListener("click", async () => {
+    const cmd = getTmuxAttachCommand();
+    if (!cmd) {
+      showCopyToast("No active tmux session");
+      return;
+    }
+    const ok = await copyTextToClipboard(cmd, `Copied: ${cmd}`);
+    if (ok) {
+      copyTmuxBtn.textContent = "copied!";
+      clearTimeout(copyTmuxLabelTimer);
+      copyTmuxLabelTimer = setTimeout(() => {
+        copyTmuxBtn.textContent = "copy tmux";
+      }, 1500);
+    }
+  });
 }
 
 async function loadCopyLinksModal() {
@@ -214,6 +248,7 @@ async function renameCurrentSessionDirectly() {
   currentSessionParam = newFullName;
   const newShort = newFullName.startsWith("cockpit-") ? newFullName.slice(8) : newFullName;
   if (pageTitleEl) pageTitleEl.textContent = newShort;
+  updateCopyTmuxButton();
   const url = new URL(window.location.href);
   url.searchParams.delete("service");
   url.searchParams.set("session", newFullName);
@@ -283,6 +318,7 @@ function switchToSession(targetSession) {
   const short = fullTarget.startsWith("cockpit-") ? fullTarget.slice(8) : fullTarget;
   if (pageTitleEl) pageTitleEl.textContent = short;
   document.title = `${short} shell · ${pageTitle}`;
+  updateCopyTmuxButton();
 
   const url = new URL(window.location.href);
   url.searchParams.delete("service");

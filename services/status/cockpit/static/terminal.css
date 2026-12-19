@@ -54,10 +54,13 @@ header button:hover, #keybar button:hover { border-color: var(--muted); }
   align-items: center; gap: 4px; font-weight: 500; }
 .btn-new-sess:hover { background: var(--raise); border-color: var(--accent); }
 .title-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.btn-copy-tmux { background: transparent; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 4px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
+.btn-copy-tmux:hover { border-color: var(--accent, #155bd0); background: var(--raise); color: var(--accent, #155bd0); }
 .btn-rename-direct { background: transparent; border: 1px solid transparent; color: var(--muted);
   border-radius: 4px; padding: 1px 5px; font-size: 11px; cursor: pointer; }
 .btn-rename-direct:hover { border-color: var(--border); background: var(--raise); color: var(--text); }
-.btn-kill-direct { background: transparent; border: 1px solid transparent; color: var(--warn);
+.btn-kill-direct { background: transparent; border: 1px solid transparent; color: var(--down);
   border-radius: 4px; padding: 1px 5px; font-size: 11px; cursor: pointer; }
 .btn-kill-direct:hover { border-color: var(--down); background: var(--down-soft-bg); color: var(--down); }
 
