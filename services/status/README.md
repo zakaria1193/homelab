@@ -787,6 +787,7 @@ connect them is in
 | `chaptarr.zakariafadli.com` | `http://192.168.1.10:8789` | `chaptarr` |
 | `prowlarr.zakariafadli.com` | `http://192.168.1.10:9696` | `prowlarr` |
 | `keep.zakariafadli.com` | `http://192.168.1.10:3000` | `karakeep` |
+| `stats.zakariafadli.com` | `http://192.168.1.10:8600` | `matomo` (group `Analytics`) - behind Access; `/matomo.js` and `/matomo.php` bypassed |
 | `hass.zakariafadli.com` | `http://192.168.1.11:8123` | `home-assistant` |
 | `ssh.zakariafadli.com` | `ssh://192.168.1.10:22` | `ssh` |
 | `sshpi.zakariafadli.com` | `ssh://192.168.1.11:22` | `raspberry-pi` |

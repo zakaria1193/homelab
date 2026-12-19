@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Matomo report archiving every hour
+Documentation=file://{{CURR_DIR}}/README.md
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=matomo-archive.service
+
+[Install]
+WantedBy=timers.target

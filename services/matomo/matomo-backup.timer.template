@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Matomo nightly backup
+Documentation=file://{{CURR_DIR}}/README.md
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+Unit=matomo-backup.service
+
+[Install]
+WantedBy=timers.target

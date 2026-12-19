@@ -1,0 +1,14 @@
+[Unit]
+Description=Hourly Matomo report archiving (console core:archive)
+Documentation=file://{{CURR_DIR}}/README.md
+After=network.target
+
+[Service]
+Type=oneshot
+User={{USER}}
+WorkingDirectory={{CURR_DIR}}
+Environment="PATH={{PATH_VAL}}"
+ExecStart=/usr/bin/make -C {{CURR_DIR}} archive
+
+[Install]
+WantedBy=default.target multi-user.target

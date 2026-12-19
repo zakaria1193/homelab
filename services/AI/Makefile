@@ -1,12 +1,13 @@
 # Homelab AI Services Master Makefile
 # Coordinates status and upgrading for all AI services
 
-.PHONY: help status summary verify print-units test install install-skills upgrade upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-claude-rc upgrade-antigravity-rc upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep upgrade-docker test-tokens test-tokens-notify
+.PHONY: help status summary verify print-units test install install-skills upgrade upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-claude-rc upgrade-antigravity-rc upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep upgrade-matomo upgrade-docker test-tokens test-tokens-notify
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../..)
 AI_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 MEDIA_DIR := $(ROOT)/services/media
 KARAKEEP_DIR := $(ROOT)/services/karakeep
+MATOMO_DIR := $(ROOT)/services/matomo
 # Overridable so a test can point the weekly token alert at a stub.
 SLACK_NOTIFY ?= $(ROOT)/tools/slackbot-notify.sh
 
@@ -20,7 +21,7 @@ help:
 	@echo "  make summary         - One-line status summary of all AI services (no pager)"
 	@echo "  make verify          - Assert every installed AI unit is actually running"
 	@echo "  make print-units     - List the dir:unit registry (debugging)"
-	@echo "  make upgrade         - Upgrade all active AI services (ai-job-search, arrmcp, playwright-mcp, claude-rc, antigravity-rc, aicli, pjm), then the Docker stacks (media, karakeep)."
+	@echo "  make upgrade         - Upgrade all active AI services (ai-job-search, arrmcp, playwright-mcp, claude-rc, antigravity-rc, aicli, pjm), then the Docker stacks (media, karakeep, matomo)."
 	@echo "                          Prints a pass/fail summary and warns #homelab-alerts if any sub-upgrade failed; exits non-zero on any failure (sub-upgrade or verify)."
 	@echo "  make test-tokens     - Verify all homelab API tokens and credentials"
 	@echo "  make test            - Run this directory's own test suite (no network, no real units)"
@@ -196,9 +197,9 @@ verify:
 		echo "[OK] All AI services upgraded and running - $$ok ok, $$skipped skipped."; \
 	fi; \
 	echo "=========================================="; \
-	echo "Verifying Docker stacks (media, karakeep)"; \
+	echo "Verifying Docker stacks (media, karakeep, matomo)"; \
 	echo "=========================================="; \
-	docker_out="$$(PRUNE=$(PRUNE) $(ROOT)/tools/docker-stacks-prune-gate.sh "$$units_ok" $(MEDIA_DIR) $(KARAKEEP_DIR) 2>&1)"; \
+	docker_out="$$(PRUNE=$(PRUNE) $(ROOT)/tools/docker-stacks-prune-gate.sh "$$units_ok" $(MEDIA_DIR) $(KARAKEEP_DIR) $(MATOMO_DIR) 2>&1)"; \
 	docker_ok=$$?; \
 	echo "$$docker_out"; \
 	failed_containers="$$(echo "$$docker_out" | sed -n 's/^\[FAIL\] failed containers:[[:space:]]*//p')"; \
@@ -236,7 +237,7 @@ verify:
 # left out too (2026-11-14): they pull whatever the vendor ships that day, and this
 # runs unattended. Run them by hand when you want a new CLI. The media, karakeep and
 # playwright stacks are pinned, so their pulls here are no-ops.
-UPGRADE_TARGETS = upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep
+UPGRADE_TARGETS = upgrade-ai-job-search upgrade-arrmcp upgrade-playwright-mcp upgrade-aicli upgrade-pjm upgrade-media upgrade-karakeep upgrade-matomo
 
 # Resolve to the main checkout when run from a linked git worktree (such as
 # pjm's maint-homelab worktree), so .last_upgrade and upgrade.log land in the
@@ -373,6 +374,13 @@ upgrade-karakeep:
 	@echo "------------------------------------------"
 	@$(MAKE) -C $(KARAKEEP_DIR) upgrade
 
-# Kept for anyone calling it by hand; `upgrade` itself calls upgrade-media and
-# upgrade-karakeep directly so each stack gets its own recorded result.
-upgrade-docker: upgrade-media upgrade-karakeep
+upgrade-matomo:
+	@echo "------------------------------------------"
+	@echo "=== Upgrading matomo (Docker) ==="
+	@echo "------------------------------------------"
+	@$(MAKE) -C $(MATOMO_DIR) upgrade
+
+# Kept for anyone calling it by hand; `upgrade` itself calls upgrade-media,
+# upgrade-karakeep and upgrade-matomo directly so each stack gets its own
+# recorded result.
+upgrade-docker: upgrade-media upgrade-karakeep upgrade-matomo

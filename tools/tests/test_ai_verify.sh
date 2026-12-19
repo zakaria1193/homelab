@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exercises the real services/AI/Makefile `verify` target with a stub
 # `systemctl` first on PATH and the existing stub-docker.sh as DOCKER_BIN -
-# never the real systemd or Docker daemon. MEDIA_DIR/KARAKEEP_DIR point at
+# never the real systemd or Docker daemon. MEDIA_DIR/KARAKEEP_DIR/MATOMO_DIR point at
 # throwaway temp dirs; the stub docker answers their service lists from env,
 # so the directories never need a real docker-compose.yml.
 #
@@ -26,7 +26,8 @@ cp "$STUB_SYSTEMCTL" "$BIN_DIR/systemctl"
 chmod +x "$BIN_DIR/systemctl"
 MEDIA_DIR="$(mktemp -d)"
 KARAKEEP_DIR="$(mktemp -d)"
-trap 'rm -rf "$BIN_DIR" "$MEDIA_DIR" "$KARAKEEP_DIR"' EXIT
+MATOMO_DIR="$(mktemp -d)"
+trap 'rm -rf "$BIN_DIR" "$MEDIA_DIR" "$KARAKEEP_DIR" "$MATOMO_DIR"' EXIT
 
 FAILED=0
 pass() { printf '  \033[32mPASS\033[0m %s\n' "$1"; }
@@ -57,7 +58,7 @@ run() {
 		STUB_USER_UNITS="$ALL_UNITS" STUB_SERVICES="svc" STUB_RUNNING="svc" \
 		$(all_active_env) "$@" \
 		make -C "$AI_DIR" --no-print-directory verify \
-		MEDIA_DIR="$MEDIA_DIR" KARAKEEP_DIR="$KARAKEEP_DIR" AUTO_HEAL=0 PRUNE=0 2>&1)"
+		MEDIA_DIR="$MEDIA_DIR" KARAKEEP_DIR="$KARAKEEP_DIR" MATOMO_DIR="$MATOMO_DIR" AUTO_HEAL=0 PRUNE=0 2>&1)"
 	rc=$?
 	last_out="$out"
 	if [ "$rc" -eq "$expected" ]; then
@@ -122,7 +123,7 @@ out="$(env PATH="$BIN_DIR:$PATH" DOCKER_BIN="$STUB_DOCKER" VERIFY_SETTLE_SECS=0 
 	STUB_USER_UNITS="$ALL_UNITS" STUB_SERVICES="svc" STUB_RUNNING="svc" \
 	$(all_active_env) \
 	make -C "$AI_DIR" --no-print-directory verify \
-	MEDIA_DIR="$MEDIA_DIR" KARAKEEP_DIR="$KARAKEEP_DIR" AUTO_HEAL=0 PRUNE=0 \
+	MEDIA_DIR="$MEDIA_DIR" KARAKEEP_DIR="$KARAKEEP_DIR" MATOMO_DIR="$MATOMO_DIR" AUTO_HEAL=0 PRUNE=0 \
 	AI_SERVICE_DIRS="$FIXTURE_DIR" 2>&1)"
 rc=$?
 rm -rf "$FIXTURE_DIR"

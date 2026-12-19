@@ -38,7 +38,7 @@ SUB_DIRS="aiJobSearchAI arrMcpAI playwrightMcpAI claudeRcAI antigravityRcAI aicl
 build_stub_root() {
 	local root="$1"
 	mkdir -p "$root/services/AI" "$root/services/media" "$root/services/karakeep" \
-		"$root/services/status" "$root/tools"
+		"$root/services/matomo" "$root/services/status" "$root/tools"
 	cp "$REAL_AI_MAKEFILE" "$root/services/AI/Makefile"
 
 	for d in $SUB_DIRS; do
@@ -57,7 +57,7 @@ print-units:
 MK
 	done
 
-	for name in media karakeep; do
+	for name in media karakeep matomo; do
 		cat >"$root/services/$name/Makefile" <<MK
 .PHONY: upgrade
 upgrade:
