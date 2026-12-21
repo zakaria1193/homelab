@@ -62,7 +62,7 @@ Nyaa.si for anime.
 ## Books (Chaptarr)
 
 Chaptarr replaced the retired Readarr on 2026-10-11. One instance handles both
-formats, with two root folders: `/books/audiobooks` and `/books/written books`
+formats, with two root folders: `/books/audiobooks` and `/books/general books`
 (host: `$BOOKSDIR`). Its login is the one Readarr had.
 
 - Prowlarr has no Chaptarr type; it is the **Readarr** application in Prowlarr,

@@ -20,8 +20,10 @@ services:
       - ./jellyfin_cache:/cache
       - ${TVDIR}:/tv
       - ${MOVIESDIR}:/movies
-      - ${BOOKSDIR}:/books
-      - ${BOOKSDIR_WORK_PDFS}:/books/work_pdfs
+      - ${BOOKSDIR}/audiobooks:/books/audiobooks
+      - ${BOOKSDIR_GENERAL}:/books/general books
+      - ${BOOKSDIR_WORK_PDFS}/Tech Docs:/books/Tech Docs
+      - ${BOOKSDIR_WORK_PDFS}/Technical Books:/books/Technical Books
 
     restart: unless-stopped
 
@@ -74,7 +76,7 @@ services:
       - ./chaptarr:/config
       - ${DLDIR}/complete:/downloads/complete
       - ${BOOKSDIR}:/books
-      - ${BOOKSDIR_WORK_PDFS}:/books/written books
+      - ${BOOKSDIR_GENERAL}:/books/general books
       - /etc/localtime:/etc/localtime:ro
     ports:
       - "8789:8789"
