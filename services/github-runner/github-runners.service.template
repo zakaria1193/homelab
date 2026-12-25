@@ -11,6 +11,8 @@ Environment="RUNNER_HOME={{RUNNER_HOME}}"
 ExecStart={{PYTHON_BIN}} {{RUNNER_HOME}}/runner.py run
 Restart=always
 RestartSec=10
+# Two CPUs at most, shared by every runner and job: the server's services come first.
+CPUQuota=200%
 
 [Install]
 WantedBy=default.target multi-user.target
