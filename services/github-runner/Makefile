@@ -19,6 +19,7 @@ RUNNER_USER_LINE =
 endif
 export RUNNER_USER RUNNER_HOME
 
+PLAYWRIGHT_DIR ?= $(HOME)/.cache/github-runner-playwright
 UNIT_SED = -e "s|{{PYTHON_BIN}}|$(PYTHON_BIN)|g" -e "s|{{RUNNER_HOME}}|$(RUNNER_HOME)|g" \
 	-e "s|{{RUNNER_USER_LINE}}|$(RUNNER_USER_LINE)|g"
 .DEFAULT_GOAL := help
@@ -64,7 +65,9 @@ endif
 deps:
 	sudo apt-get update -qq
 	sudo apt-get install -y -qq curl git gh jq unzip xz-utils zstd
-	sudo npx --yes playwright install-deps chromium
+	@# Not `sudo npx`: it failed with "playwright: Permission denied" on the server.
+	npm install --silent --no-audit --no-fund --prefix $(PLAYWRIGHT_DIR) playwright
+	sudo "$$(command -v node)" $(PLAYWRIGHT_DIR)/node_modules/playwright/cli.js install-deps chromium
 
 list:
 	@$(PYTHON_BIN) runner.py list
