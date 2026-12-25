@@ -71,6 +71,7 @@ services/AI/                  natively-installed AI daemons, one dir each
                                  Routes tab or `aicli route`). The service is
                                  the chat-completions front end (port 8500; a
                                  key is required from anything but loopback)
+services/github-runner/       GitHub Actions self-hosted runners, one per private repo
 services/media/               docker compose: jellyfin, sonarr, radarr, chaptarr,
                               prowlarr, transmission
                                 `make -C services/media start|status|upgrade|verify`
@@ -265,6 +266,7 @@ exist (AGENTS.md §6).
 | Transmission | `services/media` | `transmission` | 9091 | — | — |
 | Karakeep | `services/karakeep` | `karakeep-web-1` (+ `-meilisearch-1`, `-chrome-1`) | 3000 | `keep.` | see its compose file |
 | Matomo | `services/matomo` | `matomo-web-1` (+ `-db-1`) | 8600 | `stats.` *(Access; `/matomo.js` & `/matomo.php` bypassed)* | DB + super-user creds (committed, git-crypt) |
+| GitHub runners | `services/github-runner` | `github-runners` | — | — | `GH_TOKEN_ADMIN` (from `services/github/.env`) |
 | Home Assistant | *(on the Pi)* | — | 8123 | `hass.` | — |
 
 ## 6. Day-2 operations
