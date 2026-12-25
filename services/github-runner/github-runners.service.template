@@ -8,6 +8,8 @@ Type=simple
 {{RUNNER_USER_LINE}}
 WorkingDirectory={{RUNNER_HOME}}
 Environment="RUNNER_HOME={{RUNNER_HOME}}"
+# Shared by every runner; `make start` puts Python in it.
+Environment="AGENT_TOOLSDIRECTORY={{TOOL_CACHE}}"
 ExecStart={{PYTHON_BIN}} {{RUNNER_HOME}}/runner.py run
 Restart=always
 RestartSec=10
