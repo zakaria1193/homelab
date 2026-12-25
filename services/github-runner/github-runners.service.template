@@ -1,0 +1,16 @@
+[Unit]
+Description=GitHub Actions self-hosted runners for private repos
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+{{RUNNER_USER_LINE}}
+WorkingDirectory={{RUNNER_HOME}}
+Environment="RUNNER_HOME={{RUNNER_HOME}}"
+ExecStart={{PYTHON_BIN}} {{RUNNER_HOME}}/runner.py run
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target multi-user.target
