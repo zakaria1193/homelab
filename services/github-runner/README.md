@@ -48,6 +48,8 @@ After adding workflows to another repo, run `make upgrade`.
 - Public repos are refused at registration. If a served repo is made public,
   run `make upgrade` straight away to remove its runner.
 - One runner per repo means jobs from different repos can run at the same time.
+  All of them together are capped at 2 CPUs (`CPUQuota` in the unit template),
+  so CI here is slower than it could be.
 - Files stay in `/var/lib/github-runner/<repo>/_work` between jobs.
 - If this machine is off, jobs wait in GitHub's queue (up to 24 hours).
 
