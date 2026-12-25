@@ -13,9 +13,11 @@ def fake_api(repos, with_workflows):
         if path.startswith("/user/repos"):
             return repos
         name = "/".join(path.split("/")[2:4])
-        if path.endswith("workflows"):
+        if "/actions/workflows" in path:
             if name in with_workflows:
-                return [{"name": "ci.yml"}]
+                return {"total_count": 1}
+            if name == "a/empty":
+                return {"total_count": 0}
             raise urllib.error.HTTPError(path, 404, "nf", {}, io.BytesIO())
         return next(r for r in repos if r["full_name"] == name)
     return call
@@ -28,7 +30,7 @@ def repo(name, private=True, archived=False):
 class SelectRepos(unittest.TestCase):
     def test_auto_keeps_only_live_private_repos_with_workflows(self):
         call = fake_api(
-            [repo("a/ci"), repo("a/none"), repo("a/old", archived=True),
+            [repo("a/ci"), repo("a/none"), repo("a/empty"), repo("a/old", archived=True),
              repo("a/pub", private=False)],
             {"a/ci", "a/old", "a/pub"})
         self.assertEqual(runner.select_repos(call, "auto"), ["a/ci"])

@@ -47,8 +47,10 @@ def api(token, path, method="GET"):
 
 
 def has_workflows(call, repo):
+    # Not the folder's existence: GitHub offers no runner download to a repo
+    # that has a .github/workflows folder but no registered workflow.
     try:
-        return bool(call(f"/repos/{repo}/contents/.github/workflows"))
+        return call(f"/repos/{repo}/actions/workflows?per_page=1")["total_count"] > 0
     except urllib.error.HTTPError as err:
         if err.code == 404:
             return False
