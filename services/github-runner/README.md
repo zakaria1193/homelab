@@ -16,11 +16,21 @@ make start     # create gh-runner, register, install the service
 make status
 ```
 
-Then, in each repo's workflows, change every job:
+## Fallback to GitHub
 
-```yaml
-runs-on: [self-hosted, homelab]
+Workflows start with a small `pick` job on GitHub that asks whether this
+repo's `homelab` runner is online, and runs the other jobs there if so, on
+`ubuntu-latest` if not. It reads a repo secret, `RUNNER_STATUS_TOKEN`: a
+fine-grained token limited to those repos with **Administration: read-only**.
+Without the secret, everything runs on GitHub. Never use `GH_TOKEN_ADMIN` here.
+
+```bash
+gh secret set RUNNER_STATUS_TOKEN --repo <owner>/<repo>
 ```
+
+Limits: `pick` costs about one GitHub minute per run, and if the account has no
+minutes left it cannot start, so nothing runs. A server that dies after `pick`
+chose it leaves the job queued; re-run the workflow.
 
 After adding workflows to another repo, run `make upgrade`.
 

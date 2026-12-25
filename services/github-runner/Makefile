@@ -24,12 +24,13 @@ UNIT_SED = -e "s|{{PYTHON_BIN}}|$(PYTHON_BIN)|g" -e "s|{{RUNNER_HOME}}|$(RUNNER_
 .DEFAULT_GOAL := help
 include $(dir $(abspath $(lastword $(MAKEFILE_LIST))))../common.mk
 
-.PHONY: help install start stop restart status logs upgrade clean env-setup test test-tokens list print-units
+.PHONY: deps help install start stop restart status logs upgrade clean env-setup test test-tokens list print-units
 
 help:
 	@echo "GitHub Actions self-hosted runners"
 	@echo "=================================="
 	@echo "  make install     - Create the gh-runner user and its directory"
+	@echo "  make deps        - Install system packages CI jobs need"
 	@echo "  make start       - Register runners and start the service"
 	@echo "  make status      - Service status"
 	@echo "  make logs        - Live logs"
@@ -50,6 +51,7 @@ ifeq ($(HAS_SUDO),1)
 		sudo useradd --system --create-home --home-dir $(RUNNER_HOME) --shell /usr/sbin/nologin $(RUNNER_USER)
 	@sudo install -d -m 755 -o $(RUNNER_USER) $(RUNNER_HOME)
 	@sudo install -m 644 runner.py $(RUNNER_HOME)/runner.py
+	@$(MAKE) --no-print-directory deps
 else
 	@if [ "$(ALLOW_OWN_USER)" != 1 ]; then \
 		echo "[ERROR] No passwordless sudo: CI jobs would run as $(RUNNER_USER) and could read your files."; \
@@ -57,6 +59,12 @@ else
 	fi
 	@mkdir -p $(RUNNER_HOME) && install -m 644 runner.py $(RUNNER_HOME)/runner.py
 endif
+
+# What CI jobs expect from a GitHub-hosted machine but cannot install without sudo.
+deps:
+	sudo apt-get update -qq
+	sudo apt-get install -y -qq curl git gh jq unzip xz-utils zstd
+	sudo npx --yes playwright install-deps chromium
 
 list:
 	@$(PYTHON_BIN) runner.py list
