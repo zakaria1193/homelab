@@ -12,15 +12,23 @@ ifeq ($(HAS_SUDO),1)
 RUNNER_USER ?= gh-runner
 RUNNER_HOME ?= /var/lib/github-runner
 RUNNER_USER_LINE = User=$(RUNNER_USER)
+# That path is compiled into the Python builds below.
+TOOL_CACHE = /opt/hostedtoolcache
 else
 RUNNER_USER ?= $(shell whoami)
 RUNNER_HOME ?= $(HOME)/.local/share/github-runner
 RUNNER_USER_LINE =
+TOOL_CACHE = $(RUNNER_HOME)/toolcache
 endif
 export RUNNER_USER RUNNER_HOME
 
+# actions/setup-python has no build for this Ubuntu release, so preinstall the
+# 24.04 one where it looks first. Jobs can only use the versions listed here.
+PYTHON_CACHE_VERSIONS ?= 3.12.16-40260402378
+
 PLAYWRIGHT_DIR ?= $(HOME)/.cache/github-runner-playwright
 UNIT_SED = -e "s|{{PYTHON_BIN}}|$(PYTHON_BIN)|g" -e "s|{{RUNNER_HOME}}|$(RUNNER_HOME)|g" \
+	-e "s|{{TOOL_CACHE}}|$(TOOL_CACHE)|g" \
 	-e "s|{{RUNNER_USER_LINE}}|$(RUNNER_USER_LINE)|g"
 .DEFAULT_GOAL := help
 include $(dir $(abspath $(lastword $(MAKEFILE_LIST))))../common.mk
@@ -53,6 +61,7 @@ ifeq ($(HAS_SUDO),1)
 	@sudo install -d -m 755 -o $(RUNNER_USER) $(RUNNER_HOME)
 	@sudo install -m 644 runner.py $(RUNNER_HOME)/runner.py
 	@$(MAKE) --no-print-directory deps
+	@$(MAKE) --no-print-directory python-cache
 else
 	@if [ "$(ALLOW_OWN_USER)" != 1 ]; then \
 		echo "[ERROR] No passwordless sudo: CI jobs would run as $(RUNNER_USER) and could read your files."; \
@@ -68,6 +77,18 @@ deps:
 	@# Not `sudo npx`: it failed with "playwright: Permission denied" on the server.
 	npm install --silent --no-audit --no-fund --prefix $(PLAYWRIGHT_DIR) playwright
 	sudo "$$(command -v node)" $(PLAYWRIGHT_DIR)/node_modules/playwright/cli.js install-deps chromium
+
+# The download stays in /tmp until the next reboot.
+python-cache:
+	@sudo install -d -m 755 -o $(RUNNER_USER) $(TOOL_CACHE)
+	@set -e; for release in $(PYTHON_CACHE_VERSIONS); do \
+		version=$${release%-*}; \
+		if sudo test -f $(TOOL_CACHE)/Python/$$version/x64.complete; then continue; fi; \
+		tmp=$$(mktemp -d); chmod 755 $$tmp; \
+		curl -fsSL -o $$tmp/python.tar.gz https://github.com/actions/python-versions/releases/download/$$release/python-$$version-linux-24.04-x64.tar.gz; \
+		tar -xzf $$tmp/python.tar.gz -C $$tmp; \
+		(cd $$tmp && sudo -u $(RUNNER_USER) -H env AGENT_TOOLSDIRECTORY=$(TOOL_CACHE) bash ./setup.sh); \
+	done
 
 list:
 	@$(PYTHON_BIN) runner.py list
